@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -68,7 +68,7 @@ export function PaymentsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={{ paddingTop: insets.top, backgroundColor: C.white }}>
-        <AppHeader logo={<AdminLogo />} dot />
+        <AppHeader logo={<AdminLogo />} dot onAvatarPress={() => router.navigate('/profile')} />
       </View>
       <FlatList
         data={list}
@@ -162,7 +162,7 @@ const s = StyleSheet.create({
   searchInput: { flex: 1, minWidth: 0, minHeight: 46, fontFamily: FONT.sans, fontSize: 16, color: C.text1, paddingVertical: 0 },
   clear: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: C.inputBorder },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: TOUCH, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: C.inputBorder },
   chipOn: { backgroundColor: C.blue, borderColor: C.blue },
   chipText: { fontFamily: FONT.sansSemi, fontSize: 13.5, color: C.blue },
   chipCount: { minWidth: 22, paddingHorizontal: 5, height: 20, borderRadius: 10, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' },

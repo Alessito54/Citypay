@@ -7,17 +7,35 @@ import {
   onAuthStateChanged,
   type User as FirebaseUser,
 } from 'firebase/auth';
-import { getFirebaseAuth } from '@/config/firebase';
+import { getFirebaseAuth, isFirebaseConfigured } from '@/config/firebase';
 import { apiClient } from './api-client';
 import type { Session } from '@/types';
 
+function makeDemoSession(email: string, displayName?: string): Session {
+  const cleanName = displayName?.trim() || (email.split('@')[0] || 'Administrador').replace(/[._-]+/g, ' ');
+  const formatted = cleanName.replace(/\b\w/g, (ch) => ch.toUpperCase());
+  return {
+    email,
+    displayName: formatted,
+    role: 'admin',
+    uid: 'demo-local-user',
+    demo: true,
+  };
+}
+
 export const authService = {
-  isDemo: false,
+  get isDemo() {
+    return !isFirebaseConfigured();
+  },
 
   /**
    * Listen to auth state changes to restore session on app launch
    */
   onAuthStateChanged(callback: (session: Session | null) => void) {
+    if (!isFirebaseConfigured()) {
+      callback(null);
+      return () => {};
+    }
     try {
       const auth = getFirebaseAuth();
       return onAuthStateChanged(auth, async (user: FirebaseUser | null) => {
@@ -71,6 +89,10 @@ export const authService = {
       throw new Error('Ingresa tu contraseña.');
     }
 
+    if (!isFirebaseConfigured()) {
+      return makeDemoSession(mail);
+    }
+
     try {
       const auth = getFirebaseAuth();
       const cred = await signInWithEmailAndPassword(auth, mail, password);
@@ -114,6 +136,10 @@ export const authService = {
     }
     if (password.length < 6) {
       throw new Error('La contraseña debe tener al menos 6 caracteres.');
+    }
+
+    if (!isFirebaseConfigured()) {
+      return makeDemoSession(mail, displayName);
     }
 
     try {
@@ -161,6 +187,10 @@ export const authService = {
     const mail = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
       throw new Error('Ingresa un correo electrónico válido.');
+    }
+
+    if (!isFirebaseConfigured()) {
+      return;
     }
 
     try {

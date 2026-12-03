@@ -379,7 +379,7 @@ export function NewReportScreen({ onBack, onSent }: { onBack: () => void; onSent
                   accessibilityRole="button"
                   accessibilityLabel={`Quitar foto ${i + 1}`}
                   onPress={() => setPhotos((ps) => ps.filter((x) => x !== uri))}
-                  hitSlop={6}
+                  hitSlop={8}
                   style={s.photoX}>
                   <Icon name="x" size={14} color={C.text1} strokeWidth={3} />
                 </Pressable>

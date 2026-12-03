@@ -57,7 +57,7 @@ export function ReportsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={{ paddingTop: insets.top, backgroundColor: C.white }}>
-        <AppHeader logo={<HeaderLogo />} badgeCount={3} onAvatarPress={() => router.navigate('/profile')} />
+        <AppHeader logo={<HeaderLogo />} onAvatarPress={() => router.navigate('/profile')} />
       </View>
       <FlatList
         data={list}

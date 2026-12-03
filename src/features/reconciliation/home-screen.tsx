@@ -8,6 +8,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { cardShadow, KpiCard, PrimaryButton, Section } from '@/components/ui';
 import { C, FONT, TOUCH } from '@/constants/colors';
 import { useAuth } from '@/features/auth/auth-context';
+import { useReports } from '@/features/reports/reports-context';
 
 import { fmtMoney } from './format';
 import { useReconciliation } from './reconciliation-context';
@@ -19,6 +20,7 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const { transactions, resolvedIds, open } = useReconciliation();
+  const { reports } = useReports();
 
   const effective = transactions.map((t) => (resolvedIds.has(t.id) ? { ...t, estado: 'conciliado' as const, montoBanco: t.montoSistema } : t));
   const cuadrados = effective.filter((t) => t.estado === 'conciliado').length;
@@ -52,7 +54,7 @@ export function HomeScreen() {
     { icon: 'card', label: 'Pagos', sub: 'Último: pago recibido · hace 5 min', count: transactions.length, action: () => goPayments() },
     { icon: 'warn', label: 'Diferencias por revisar', sub: 'Pagos cuyo monto no coincide con el banco', count: abiertas.length, action: () => goPayments('discrepancia') },
     { icon: 'clock', label: 'Pendientes de banco', sub: 'Pagos aún no acreditados', count: pendientes, action: () => goPayments('pendiente') },
-    { icon: 'chat', label: 'Reportes ciudadanos', sub: 'Último: nueva solicitud · hace 52 min', count: 6, action: () => router.navigate('/reports') },
+    { icon: 'chat', label: 'Reportes ciudadanos', sub: reports[0] ? `Último: ${reports[0].title} · ${reports[0].date}` : 'Sin reportes registrados', count: reports.length, action: () => router.navigate('/reports') },
   ];
 
   return (

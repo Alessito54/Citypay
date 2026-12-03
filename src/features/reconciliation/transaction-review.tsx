@@ -1,8 +1,8 @@
+import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { notAvailable } from '@/components/not-available';
 import { C, FONT, TOUCH } from '@/constants/colors';
 
 import { ForceReconcileForm } from './force-reconcile-form';
@@ -34,10 +34,12 @@ export function TransactionReviewHost() {
 }
 
 function DetailSheet() {
-  const { selected: tx, resolvedIds, close, startForce } = useReconciliation();
+  const { selected: tx, resolvedIds, notifiedIds, close, startForce, notifyCitizen } = useReconciliation();
+  const [confirmNotify, setConfirmNotify] = useState(false);
   const insets = useSafeAreaInsets();
   if (!tx) return null;
   const resolved = resolvedIds.has(tx.id);
+  const notified = notifiedIds.has(tx.id);
   const diff = tx.montoBanco - tx.montoSistema;
   const isDiscrepancy = tx.estado === 'discrepancia' && !resolved;
   const estado = resolved ? 'conciliado' : tx.estado;
@@ -166,13 +168,41 @@ function DetailSheet() {
             style={({ pressed }) => [s.btn, { backgroundColor: C.blue }, pressed && { opacity: 0.85 }]}>
             <Text style={[s.btnText, { color: '#fff' }]}>Conciliar manualmente</Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityHint="Avisa al ciudadano que su pago tuvo un problema"
-            onPress={() => notAvailable('Notificar falla al ciudadano')}
-            style={({ pressed }) => [s.btn, s.btnOutline, pressed && { backgroundColor: C.blueSoft }]}>
-            <Text style={[s.btnText, { color: C.blue }]}>Notificar falla al ciudadano</Text>
-          </Pressable>
+          {notified ? (
+            <View style={s.notifiedBox} accessibilityLiveRegion="polite">
+              <Icon name="check" size={16} color={C.success} strokeWidth={2.6} />
+              <Text style={s.notifiedText}>Aviso registrado para {tx.ciudadano} (demostración local).</Text>
+            </View>
+          ) : confirmNotify ? (
+            <View style={s.confirmBox} accessibilityLiveRegion="polite">
+              <Text style={s.confirmText}>¿Registrar aviso de incidencia para {tx.ciudadano}?</Text>
+              <View style={s.confirmRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setConfirmNotify(false)}
+                  style={[s.confirmBtn, s.confirmCancel]}>
+                  <Text style={s.confirmCancelText}>Cancelar</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    notifyCitizen(tx.id);
+                    setConfirmNotify(false);
+                  }}
+                  style={[s.confirmBtn, s.confirmSend]}>
+                  <Text style={s.confirmSendText}>Enviar aviso</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Solicita confirmación para avisar al ciudadano"
+              onPress={() => setConfirmNotify(true)}
+              style={({ pressed }) => [s.btn, s.btnOutline, pressed && { backgroundColor: C.blueSoft }]}>
+              <Text style={[s.btnText, { color: C.blue }]}>Notificar falla al ciudadano</Text>
+            </Pressable>
+          )}
         </View>
       )}
     </View>
@@ -217,4 +247,14 @@ const s = StyleSheet.create({
   doneBar: { paddingTop: 16, paddingHorizontal: 18, backgroundColor: C.successSoft, borderTopWidth: 1, borderTopColor: '#BBF7D0' },
   doneText: { textAlign: 'center', fontFamily: FONT.sansBold, fontSize: 15.5, color: C.success },
   doneSub: { textAlign: 'center', fontFamily: FONT.sans, fontSize: 13, color: C.text2, marginTop: 4 },
+  notifiedBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, borderRadius: 12, backgroundColor: C.successSoft, borderWidth: 1, borderColor: '#BBF7D0' },
+  notifiedText: { flex: 1, fontFamily: FONT.sansSemi, fontSize: 13.5, color: C.success },
+  confirmBox: { padding: 12, borderRadius: 14, backgroundColor: C.blueSoft, borderWidth: 1, borderColor: C.border, gap: 10 },
+  confirmText: { fontFamily: FONT.sansSemi, fontSize: 13.5, color: C.text1, textAlign: 'center' },
+  confirmRow: { flexDirection: 'row', gap: 8 },
+  confirmBtn: { flex: 1, minHeight: TOUCH, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  confirmCancel: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.inputBorder },
+  confirmCancelText: { fontFamily: FONT.sansSemi, fontSize: 14, color: C.text1 },
+  confirmSend: { backgroundColor: C.blue },
+  confirmSendText: { fontFamily: FONT.sansBold, fontSize: 14, color: '#fff' },
 });

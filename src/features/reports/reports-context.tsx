@@ -28,8 +28,19 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refreshReports();
-  }, [refreshReports]);
+    let active = true;
+    reportsService
+      .list()
+      .then((list) => {
+        if (active) setReports(list);
+      })
+      .catch(() => {
+        // Keep demo reports
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const submitReport = useCallback(async (input: NewReportInput) => {
     const created = await reportsService.submit(input);

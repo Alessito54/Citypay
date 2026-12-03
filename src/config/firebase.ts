@@ -17,6 +17,10 @@ function getMissingConfigKeys() {
     .map(([key]) => key);
 }
 
+export function isFirebaseConfigured(): boolean {
+  return getMissingConfigKeys().length === 0;
+}
+
 /**
  * Initializes Firebase only when a caller explicitly requests it.
  * Server-only credentials must never be placed in this client bundle.

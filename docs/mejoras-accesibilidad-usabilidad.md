@@ -39,7 +39,10 @@ Prioridad: **Alta** impide la tarea · **Media** la dificulta o provoca errores 
 | Nuevo reporte | Botón de ubicación solo con ícono; el “mapa” era una imagen SVG con un pin fijo que no respondía a la ubicación | Prueba de uso / TalkBack / revisión de código | No se entiende el ícono; el mapa sugiere una ubicación falsa y no permite marcar el lugar | Alta | Botón “Mi ubicación” con texto y **mapa real** con Leaflet + OpenStreetMap (ver abajo) |
 | Nuevo reporte | Al enviar con errores el usuario no los ve (el botón está lejos) | Prueba de uso | Parece que el botón no hace nada | Alta | Desplaza y enfoca el primer campo con error y lo anuncia |
 | Nuevo reporte | Prioridad “Bajo” en el formulario y “Baja” en los filtros; “Alta” preseleccionada | Revisión de consistencia | Confusión y prioridades infladas | Baja | “Baja” en ambos lados, con descripción; “Media” por defecto |
-| Perfil | Cerrar sesión sin confirmación | Prueba de uso | Salidas accidentales | Baja | Diálogo de confirmación |
+| Perfil | Cerrar sesión sin confirmación | Revisión heurística | Salidas accidentales | Baja | Diálogo modal accesible de confirmación (multiplataforma iOS, Android y Web) |
+| Encabezado (todas las pestañas) | Botón de notificaciones abría alerta «no disponible» y faltaba acceso al perfil en Pagos | Revisión heurística / consistencia | Callejón sin salida e inconsistencia entre pestañas | Media | Hoja modal funcional de notificaciones conectada a diferencias y reportes nuevos; acceso a Perfil consistente en todas las pestañas |
+| Detalle de pago | Botón «Notificar falla al ciudadano» abría alerta «no disponible» | Revisión heurística | Callejón sin salida en el flujo de discrepancias | Baja | Confirmación en línea y registro del aviso en estado de demostración con anuncio accesible |
+| Inicio y Pagos | Contador fijo de reportes (`6`) en Inicio; chips de filtro de 40 pt en Pagos y botón quitar foto con área de 40 pt | Revisión de código | Inconsistencia con datos reales y área táctil bajo 44 pt | Baja | Contador dinámico desde `ReportsContext`, chips a `TOUCH = 44 pt`, `hitSlop={8}` (44 pt) y coordenadas reales en reportes demo |
 
 ## Mapa real (Leaflet + OpenStreetMap)
 

@@ -11,6 +11,8 @@ interface ReconciliationValue {
   transactions: Transaction[];
   /** ids marked as manually reconciled on this device or backend. */
   resolvedIds: ReadonlySet<string>;
+  /** ids whose citizen was notified of a payment discrepancy (local demo state). */
+  notifiedIds: ReadonlySet<string>;
   selected: Transaction | null;
   phase: Phase;
   refreshTransactions: () => Promise<void>;
@@ -19,6 +21,7 @@ interface ReconciliationValue {
   startForce: () => void;
   cancelForce: () => void;
   confirmForce: (reason: string, notes: string) => Promise<void>;
+  notifyCitizen: (txId: string) => void;
 }
 
 const Ctx = createContext<ReconciliationValue | null>(null);
@@ -26,6 +29,7 @@ const Ctx = createContext<ReconciliationValue | null>(null);
 export function ReconciliationProvider({ children }: { children: ReactNode }) {
   const [transactions, setTransactions] = useState<Transaction[]>(DEMO_TRANSACTIONS);
   const [resolvedIds, setResolvedIds] = useState<ReadonlySet<string>>(new Set());
+  const [notifiedIds, setNotifiedIds] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<Transaction | null>(null);
   const [phase, setPhase] = useState<Phase>('closed');
 
@@ -39,8 +43,19 @@ export function ReconciliationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refreshTransactions();
-  }, [refreshTransactions]);
+    let active = true;
+    reconciliationService
+      .listTransactions()
+      .then((list) => {
+        if (active) setTransactions(list);
+      })
+      .catch(() => {
+        // Keep existing transactions
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const open = useCallback((tx: Transaction) => {
     setSelected(tx);
@@ -73,10 +88,16 @@ export function ReconciliationProvider({ children }: { children: ReactNode }) {
     [selected],
   );
 
+  const notifyCitizen = useCallback((txId: string) => {
+    setNotifiedIds((prev) => new Set(prev).add(txId));
+    AccessibilityInfo.announceForAccessibility('Aviso de incidencia registrado para el ciudadano.');
+  }, []);
+
   const value = useMemo(
     () => ({
       transactions,
       resolvedIds,
+      notifiedIds,
       selected,
       phase,
       refreshTransactions,
@@ -85,8 +106,9 @@ export function ReconciliationProvider({ children }: { children: ReactNode }) {
       startForce,
       cancelForce,
       confirmForce,
+      notifyCitizen,
     }),
-    [transactions, resolvedIds, selected, phase, refreshTransactions, open, close, startForce, cancelForce, confirmForce],
+    [transactions, resolvedIds, notifiedIds, selected, phase, refreshTransactions, open, close, startForce, cancelForce, confirmForce, notifyCitizen],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
