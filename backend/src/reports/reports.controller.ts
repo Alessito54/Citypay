@@ -29,6 +29,7 @@ import { User, UserRole } from '../users/entities/user.entity';
 import { isStaff } from '../auth/roles';
 import { getDepartmentDef, resolveDepartmentForReport } from '../auth/orizaba';
 import { RealtimeService } from '../realtime/realtime.service';
+import { UsersService } from '../users/users.service';
 
 @Controller('reports')
 @UseGuards(FirebaseAuthGuard, RolesGuard)
@@ -37,6 +38,7 @@ export class ReportsController {
     private readonly reportsService: ReportsService,
     private readonly realtimeService: RealtimeService,
     private readonly firebaseService: FirebaseService,
+    private readonly usersService: UsersService,
   ) {}
 
   @Get()
@@ -49,9 +51,9 @@ export class ReportsController {
     @Query('mine') mine?: string,
     @CurrentUser() user?: User,
   ) {
-    // Los ciudadanos por defecto consultan sus propios reportes si pasan mine=true;
-    // el personal municipal consulta todos o filtrados por coordinación.
-    const userId = (mine === 'true' || (user && !isStaff(user) && mine !== 'false')) ? user?.id : undefined;
+    // Los ciudadanos solo pueden consultar sus propios reportes (sin excepción);
+    // el personal municipal consulta todos, o solo los suyos con mine=true.
+    const userId = user && (!isStaff(user) || mine === 'true') ? user.id : undefined;
     const reports = await this.reportsService.findAll({
       category,
       department,
@@ -60,7 +62,17 @@ export class ReportsController {
       search: q,
       userId,
     });
-    return reports.map((r) => this.mapToDto(r));
+    const mapped = reports.map((r) => this.mapToDto(r));
+
+    // Personal de área: solo los reportes de su coordinación. Las coordinaciones sin
+    // reportes ciudadanos (Ingresos, Egresos, RH) no reciben bandeja; Contraloría audita todo.
+    if (user?.role === UserRole.MUNICIPAL_OFFICIAL && user.department && mine !== 'true') {
+      const dept = getDepartmentDef(user.department);
+      if (dept && dept.slug !== 'contraloria') {
+        return dept.reportCategories.length > 0 ? mapped.filter((r) => r.department === dept.slug) : [];
+      }
+    }
+    return mapped;
   }
 
   /**
@@ -80,8 +92,9 @@ export class ReportsController {
     if (!token) {
       throw new UnauthorizedException('Se requiere un token válido para suscribirse al canal en tiempo real.');
     }
-    await this.firebaseService.verifyToken(token);
-    return this.realtimeService.stream();
+    const decoded = await this.firebaseService.verifyToken(token);
+    const user = await this.usersService.findByFirebaseUid(decoded.uid);
+    return this.realtimeService.stream(isStaff(user));
   }
 
   @Get(':id')

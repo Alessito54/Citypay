@@ -26,8 +26,12 @@ export class RealtimeService {
     });
   }
 
-  stream(): Observable<MessageEvent> {
-    const events$ = this.bus.asObservable();
+  /**
+   * @param includeEvents `false` para ciudadanos: los eventos llevan datos de reportes y pagos
+   * de otras personas, así que solo reciben el latido de conexión.
+   */
+  stream(includeEvents = true): Observable<MessageEvent> {
+    const events$ = includeEvents ? this.bus.asObservable() : new Subject<RealtimePayload>().asObservable();
     const heartbeat$ = interval(25_000).pipe(
       map(
         (): RealtimePayload => ({

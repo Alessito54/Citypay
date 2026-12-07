@@ -86,6 +86,9 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
     return subscribeRealtimeEvents(
       (msg) => {
         if (msg.type === 'report.created') {
+          // El canal avisa de todos los reportes nuevos; un ciudadano solo debe ver los suyos,
+          // que ya entran por submitReport y por la sincronización periódica.
+          if (!staff) return;
           const incoming = msg.data as Report;
           if (!incoming?.id) return;
           const deptSlug = incoming.department || resolveDepartmentForReport(incoming.categoria, incoming.title);
