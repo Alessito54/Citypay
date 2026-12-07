@@ -16,9 +16,9 @@ export const DEMO_TRANSACTIONS: Transaction[] = [
 ];
 
 export const DEMO_REPORTS: Report[] = [
-  { id: 'r1', title: 'Lámpara apagada', address: 'Av. Independencia #4392', date: '12 may 2026', estado: 'Nuevo', categoria: 'Alumbrado público', prioridad: 'Media', icon: '💡' },
-  { id: 'r2', title: 'Bache en la calle', address: 'Calle Morelos', date: '11 may 2026', estado: 'En proceso', categoria: 'Vialidad', prioridad: 'Alta', icon: '🚧' },
-  { id: 'r3', title: 'Contenedor lleno', address: 'Av. Juárez #128', date: '10 may 2026', estado: 'Asignado', categoria: 'Limpieza y residuos', prioridad: 'Media', icon: '🗑️' },
-  { id: 'r4', title: 'Fuga de agua', address: 'Calle Hidalgo #56', date: '09 may 2026', estado: 'En proceso', categoria: 'Agua', prioridad: 'Alta', icon: '💧' },
-  { id: 'r5', title: 'Juego dañado', address: 'Parque Central', date: '08 may 2026', estado: 'Resuelto', categoria: 'Parques y jardines', prioridad: 'Baja', icon: '🛝' },
+  { id: 'r1', title: 'Lámpara apagada', address: 'Av. Independencia #4392', date: '12 may 2026', estado: 'Nuevo', categoria: 'Alumbrado público', prioridad: 'Media', icon: '💡', latitude: 19.4335, longitude: -99.1413 },
+  { id: 'r2', title: 'Bache en la calle', address: 'Calle Morelos', date: '11 may 2026', estado: 'En proceso', categoria: 'Vialidad', prioridad: 'Alta', icon: '🚧', latitude: 19.4312, longitude: -99.1502 },
+  { id: 'r3', title: 'Contenedor lleno', address: 'Av. Juárez #128', date: '10 may 2026', estado: 'Asignado', categoria: 'Limpieza y residuos', prioridad: 'Media', icon: '🗑️', latitude: 19.4355, longitude: -99.1445 },
+  { id: 'r4', title: 'Fuga de agua', address: 'Calle Hidalgo #56', date: '09 may 2026', estado: 'En proceso', categoria: 'Agua', prioridad: 'Alta', icon: '💧', latitude: 19.4375, longitude: -99.1430 },
+  { id: 'r5', title: 'Juego dañado', address: 'Parque Central', date: '08 may 2026', estado: 'Resuelto', categoria: 'Parques y jardines', prioridad: 'Baja', icon: '🛝', latitude: 19.4360, longitude: -99.1442 },
 ];
