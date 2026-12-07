@@ -151,14 +151,6 @@ export class UsersService {
     return this.usersRepository.save(target);
   }
 
-  async updateSelfPreviewRole(userId: string, dto: UpdateUserRoleDto): Promise<User> {
-    const user = await this.findById(userId);
-    if (dto.role !== undefined) user.role = dto.role;
-    if (dto.department !== undefined) user.department = dto.department ? dto.department : null;
-    if (user.role === UserRole.CITIZEN) user.department = null;
-    return this.usersRepository.save(user);
-  }
-
   async findAll(limit = 50, offset = 0): Promise<{ items: User[]; total: number }> {
     const [items, total] = await this.usersRepository.findAndCount({
       take: limit,

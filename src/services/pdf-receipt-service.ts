@@ -44,333 +44,238 @@ function buildVerificationSeal(tx: Transaction): string {
 
 function buildOfficialHtml({ kind, transaction: tx, issuerName, propertyAval }: GeneratePdfOptions): string {
   const isReconciliation = kind === 'reconciliation';
-  const docTitle = isReconciliation
-    ? 'DICTAMEN FORMAL DE CONCILIACIÓN DE PAGO'
-    : 'COMPROBANTE OFICIAL DE PAGO MUNICIPAL';
+  const docTitle = isReconciliation ? 'Dictamen de conciliación de pago' : 'Comprobante oficial de pago';
   const docSubtitle = isReconciliation
-    ? 'Documento oficial de respaldo contable y acreditación bancaria'
-    : 'Constancia oficial de liquidación y acreditación en Tesorería Municipal';
+    ? 'Documento de respaldo contable y acreditación bancaria'
+    : 'Constancia de liquidación acreditada en la Tesorería Municipal';
+  const stamp = isReconciliation ? 'CONCILIADO' : 'PAGADO';
 
   const now = new Date();
-  const emissionDate = now.toLocaleDateString('es-MX', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  });
-  const emissionTime = now.toLocaleTimeString('es-MX', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-
+  const emission = `${now.toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' })} · ${now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`;
+  const total = tx.montoBanco || tx.montoSistema;
   const diff = tx.montoBanco - tx.montoSistema;
   const seal = buildVerificationSeal(tx);
   const serviceName = SERVICE_LABEL[tx.servicio] ?? tx.servicio;
+  const e = escapeHtml;
 
-  const propertyRows: { label: string; value: string }[] = [];
-  if (propertyAval?.ownerName) propertyRows.push({ label: 'Titular / Contribuyente avalado', value: propertyAval.ownerName });
-  if (propertyAval?.cadastralKey) propertyRows.push({ label: 'Clave catastral', value: propertyAval.cadastralKey });
-  if (propertyAval?.propertyType) propertyRows.push({ label: 'Tipo / Uso de inmueble', value: propertyAval.propertyType });
-  if (propertyAval?.propertyAddress) propertyRows.push({ label: 'Ubicación verificada del predio / servicio', value: propertyAval.propertyAddress });
-  if (propertyAval?.coordinates) propertyRows.push({ label: 'Coordenadas de ubicación (GPS)', value: propertyAval.coordinates });
-  if (propertyAval?.waterContract) propertyRows.push({ label: 'No. de contrato de agua', value: propertyAval.waterContract });
-  if (propertyAval?.vehiclePlate) propertyRows.push({ label: 'Placas del vehículo', value: propertyAval.vehiclePlate });
+  const rows = (items: { label: string; value?: string | null; mono?: boolean }[]) =>
+    items
+      .filter((r) => r.value)
+      .map((r) => `<tr><th>${e(r.label)}</th><td${r.mono ? ' class="mono"' : ''}>${e(String(r.value))}</td></tr>`)
+      .join('');
 
-  const propertySectionHtml =
-    propertyRows.length > 0
-      ? `
-      <div class="section">
-        <div class="section-title">II. AVAL DE UBICACIÓN Y DATOS DE LA PROPIEDAD / SERVICIO</div>
-        <table>
-          ${propertyRows
-            .map(
-              (r) => `
-            <tr>
-              <th>${escapeHtml(r.label)}</th>
-              <td>${escapeHtml(r.value)}</td>
-            </tr>`,
-            )
-            .join('')}
-        </table>
-      </div>`
-      : '';
+  const propertyRows = rows([
+    { label: 'Titular', value: propertyAval?.ownerName },
+    { label: 'Clave catastral', value: propertyAval?.cadastralKey, mono: true },
+    { label: 'Tipo de inmueble', value: propertyAval?.propertyType },
+    { label: 'Ubicación', value: propertyAval?.propertyAddress },
+    { label: 'Coordenadas', value: propertyAval?.coordinates, mono: true },
+    { label: 'Contrato de agua', value: propertyAval?.waterContract, mono: true },
+    { label: 'Placas', value: propertyAval?.vehiclePlate, mono: true },
+  ]);
 
-  const auditSectionHtml = isReconciliation
-    ? `
-      <div class="section">
-        <div class="section-title">${propertyRows.length > 0 ? 'IV' : 'III'}. DICTAMEN, PÓLIZA Y REGISTRO DE AUDITORÍA</div>
-        <table>
-          <tr>
-            <th>Motivo normativo / Póliza</th>
-            <td>${escapeHtml(tx.reconciliationReason || 'Conciliación bancaria verificada contra estado de cuenta')}</td>
-          </tr>
-          <tr>
-            <th>Observaciones de auditoría</th>
-            <td>${escapeHtml(tx.reconciliationNotes || 'Movimiento verificado y acreditado conforme a normativa contable municipal.')}</td>
-          </tr>
-          <tr>
-            <th>Servidor público que avala</th>
-            <td>${escapeHtml(issuerName || 'Tesorería Municipal · Área de Conciliación Bancaria')}</td>
-          </tr>
-          <tr>
-            <th>Estatus contable final</th>
-            <td><strong style="color:#166534;">CONCILIADO / CUADRADO</strong></td>
-          </tr>
-        </table>
-      </div>`
+  const auditRows = isReconciliation
+    ? rows([
+        { label: 'Motivo / póliza', value: tx.reconciliationReason || 'Conciliación verificada contra estado de cuenta' },
+        { label: 'Observaciones', value: tx.reconciliationNotes || 'Movimiento verificado conforme a la normativa contable municipal.' },
+        { label: 'Servidor público que avala', value: issuerName || 'Tesorería Municipal · Conciliación bancaria' },
+        { label: 'Importe en sistema', value: `${fmtMoney(tx.montoSistema)} MXN`, mono: true },
+        { label: 'Variación neta', value: `${fmtMoney(diff)} MXN`, mono: true },
+      ])
     : '';
+
+  const logo = `<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#FFFFFF"/><path d="M27.5 13.2A10 10 0 1 0 27.5 26.8" fill="none" stroke="#1B3FA0" stroke-width="4" stroke-linecap="round"/><rect x="19" y="15" width="7" height="12" rx="1.2" fill="#1B3FA0"/><rect x="21" y="17.5" width="1.4" height="1.4" fill="#fff"/><rect x="23.4" y="17.5" width="1.4" height="1.4" fill="#fff"/><rect x="21" y="20.5" width="1.4" height="1.4" fill="#fff"/><rect x="23.4" y="20.5" width="1.4" height="1.4" fill="#fff"/></svg>`;
 
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <title>${escapeHtml(docTitle)} - ${escapeHtml(tx.folio)}</title>
-  <style>
-    @page { size: letter; margin: 18mm 16mm; }
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: #0F172A;
-      margin: 0;
-      padding: 0;
-      font-size: 12px;
-      line-height: 1.45;
-      background: #FFFFFF;
-    }
-    .top-bar {
-      background: #12296B;
-      color: #FFFFFF;
-      padding: 18px 22px;
-      border-bottom: 5px solid #2F5FC4;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .brand { font-size: 20px; font-weight: 800; letter-spacing: 1px; }
-    .brand span { color: #93C5FD; }
-    .org { font-size: 10.5px; letter-spacing: 0.6px; text-transform: uppercase; opacity: 0.9; margin-top: 3px; }
-    .folio-box {
-      text-align: right;
-      border: 1px solid rgba(255,255,255,0.35);
-      padding: 8px 12px;
-      background: rgba(255,255,255,0.08);
-    }
-    .folio-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; opacity: 0.85; }
-    .folio-value { font-family: "Courier New", monospace; font-size: 14px; font-weight: 700; margin-top: 2px; }
-    .title-strip {
-      background: #EEF4FF;
-      border: 1px solid #D0DDF5;
-      border-left: 5px solid #1B3FA0;
-      padding: 12px 16px;
-      margin: 16px 0 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    .doc-title { font-size: 15px; font-weight: 800; color: #12296B; margin: 0; }
-    .doc-sub { font-size: 11px; color: #475569; margin: 3px 0 0; }
-    .status-pill {
-      background: #ECFDF3;
-      color: #166534;
-      border: 1.5px solid #86EFAC;
-      padding: 5px 11px;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      white-space: nowrap;
-    }
-    .meta-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: #475569;
-      margin-bottom: 14px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid #E2E8F0;
-    }
-    .section { margin-bottom: 14px; }
-    .section-title {
-      font-size: 11px;
-      font-weight: 800;
-      color: #1B3FA0;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      margin-bottom: 6px;
-      padding-bottom: 4px;
-      border-bottom: 2px solid #D0DDF5;
-    }
-    table { width: 100%; border-collapse: collapse; border: 1px solid #CBD5E1; }
-    th, td {
-      padding: 8px 10px;
-      border-bottom: 1px solid #E2E8F0;
-      text-align: left;
-      vertical-align: top;
-    }
-    tr:last-child th, tr:last-child td { border-bottom: none; }
-    th {
-      width: 36%;
-      background: #F8FAFC;
-      color: #334155;
-      font-weight: 700;
-      font-size: 11px;
-    }
-    td { color: #0F172A; font-size: 11.5px; }
-    .mono { font-family: "Courier New", monospace; font-weight: 700; }
-    .amount-grid {
-      display: flex;
-      gap: 10px;
-      margin-top: 8px;
-    }
-    .amount-card {
-      flex: 1;
-      border: 1px solid #CBD5E1;
-      background: #F8FAFC;
-      padding: 10px 12px;
-    }
-    .amount-card.highlight {
-      border-color: #1B3FA0;
-      background: #EEF4FF;
-    }
-    .amount-label { font-size: 10px; text-transform: uppercase; color: #475569; font-weight: 700; }
-    .amount-value { font-family: "Courier New", monospace; font-size: 16px; font-weight: 800; color: #12296B; margin-top: 3px; }
-    .signatures {
-      display: flex;
-      justify-content: space-between;
-      gap: 28px;
-      margin-top: 28px;
-      padding-top: 10px;
-    }
-    .sig-box { flex: 1; text-align: center; }
-    .sig-line { border-top: 1.5px solid #334155; margin: 36px 12px 6px; }
-    .sig-name { font-weight: 700; font-size: 11px; color: #0F172A; }
-    .sig-role { font-size: 10px; color: #475569; }
-    .seal-box {
-      margin-top: 18px;
-      padding: 10px 12px;
-      background: #F8FAFC;
-      border: 1px dashed #94A3B8;
-      font-size: 10px;
-      color: #475569;
-    }
-    .seal-code { font-family: "Courier New", monospace; font-weight: 700; color: #12296B; font-size: 11px; }
-  </style>
+<meta charset="UTF-8" />
+<title>${e(docTitle)} · ${e(tx.folio)}</title>
+<style>
+  @page { size: letter; margin: 12mm 14mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0F172A; font-size: 11.5px; line-height: 1.45; }
+  .doc { position: relative; max-width: 190mm; margin: 0 auto; }
+  .watermark { position: absolute; top: 300px; left: 0; right: 0; text-align: center; font-size: 110px; font-weight: 900; letter-spacing: 12px;
+    color: rgba(22, 101, 52, 0.06); transform: rotate(-24deg); pointer-events: none; z-index: 0; }
+  .content { position: relative; z-index: 1; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #12296B; color: #fff; padding: 14px 18px; border-radius: 10px 10px 0 0; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-name { font-size: 19px; font-weight: 800; letter-spacing: 1.5px; }
+  .brand-name span { color: #93C5FD; }
+  .brand-org { font-size: 9.5px; letter-spacing: 0.8px; text-transform: uppercase; opacity: 0.85; margin-top: 2px; }
+  .folio { text-align: right; }
+  .folio small { display: block; font-size: 8.5px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.8; }
+  .folio b { font-family: "Courier New", monospace; font-size: 15px; }
+  .band { height: 5px; background: linear-gradient(90deg, #2F5FC4, #93C5FD); }
+  .title { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 16px 0 12px; }
+  .title h1 { margin: 0; font-size: 18px; color: #12296B; font-weight: 800; }
+  .title p { margin: 2px 0 0; color: #475569; font-size: 11px; }
+  .stamp { border: 2.5px solid #16A34A; color: #15803D; font-weight: 900; font-size: 15px; letter-spacing: 3px; padding: 6px 14px; border-radius: 6px; transform: rotate(-4deg); }
+  .hero { display: flex; gap: 0; border: 1px solid #CBD5E1; border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+  .hero-total { flex: 1.2; background: #EEF4FF; padding: 14px 16px; border-right: 1px solid #CBD5E1; }
+  .hero-total small, .hero-item small { display: block; font-size: 9px; letter-spacing: 0.9px; text-transform: uppercase; color: #475569; font-weight: 700; }
+  .hero-total b { display: block; font-family: "Courier New", monospace; font-size: 26px; color: #12296B; margin-top: 2px; }
+  .hero-total span { font-size: 10.5px; color: #334155; }
+  .hero-items { flex: 2; display: grid; grid-template-columns: 1fr 1fr; }
+  .hero-item { padding: 10px 14px; border-bottom: 1px solid #E2E8F0; }
+  .hero-item:nth-child(odd) { border-right: 1px solid #E2E8F0; }
+  .hero-item:nth-last-child(-n+2) { border-bottom: none; }
+  .hero-item b { display: block; font-size: 12px; margin-top: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .box { border: 1px solid #CBD5E1; border-radius: 8px; overflow: hidden; margin-bottom: 12px; break-inside: avoid; }
+  .box h2 { margin: 0; padding: 7px 12px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #1B3FA0; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 6px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid #F1F5F9; }
+  tr:last-child th, tr:last-child td { border-bottom: none; }
+  th { width: 42%; color: #475569; font-weight: 600; font-size: 10.5px; }
+  td { font-size: 11px; font-weight: 600; }
+  .mono { font-family: "Courier New", monospace; font-weight: 700; }
+  .signs { display: flex; gap: 28px; margin: 22px 0 10px; }
+  .sign { flex: 1; text-align: center; }
+  .sign i { display: block; border-top: 1.5px solid #334155; margin: 34px 10px 5px; }
+  .sign b { display: block; font-size: 11px; }
+  .sign span { font-size: 9.5px; color: #475569; }
+  .seal { display: flex; gap: 10px; align-items: center; background: #F8FAFC; border: 1px dashed #94A3B8; border-radius: 8px; padding: 9px 12px; font-size: 9.5px; color: #475569; }
+  .seal b { font-family: "Courier New", monospace; color: #12296B; font-size: 11.5px; }
+  .cut { margin: 18px 0 10px; border-top: 1.5px dashed #94A3B8; position: relative; text-align: center; }
+  .cut span { position: relative; top: -8px; background: #fff; padding: 0 10px; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: #64748B; }
+  .stub { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid #CBD5E1; border-left: 5px solid #1B3FA0; border-radius: 8px; padding: 10px 14px; break-inside: avoid; }
+  .stub small { display: block; font-size: 8.5px; letter-spacing: 0.8px; text-transform: uppercase; color: #64748B; }
+  .stub b { font-size: 11.5px; }
+  .stub .amt { font-family: "Courier New", monospace; font-size: 17px; color: #12296B; }
+  .foot { margin-top: 8px; font-size: 9px; color: #64748B; text-align: center; }
+</style>
 </head>
 <body>
-  <div class="top-bar">
-    <div>
-      <div class="brand">CITY<span>PAY</span> · TESORERÍA MUNICIPAL</div>
-      <div class="org">Dirección de Ingresos, Recaudación y Conciliación Bancaria</div>
+<div class="doc">
+  <div class="watermark">${stamp}</div>
+  <div class="content">
+    <div class="head">
+      <div class="brand">${logo}<div><div class="brand-name">CITY<span>PAY</span></div><div class="brand-org">H. Ayuntamiento · Tesorería Municipal</div></div></div>
+      <div class="folio"><small>Folio de operación</small><b>${e(tx.folio)}</b></div>
     </div>
-    <div class="folio-box">
-      <div class="folio-label">Folio de Operación</div>
-      <div class="folio-value">${escapeHtml(tx.folio)}</div>
+    <div class="band"></div>
+
+    <div class="title">
+      <div><h1>${e(docTitle)}</h1><p>${e(docSubtitle)} · Emitido el ${e(emission)}</p></div>
+      <div class="stamp">✓ ${stamp}</div>
     </div>
-  </div>
 
-  <div class="title-strip">
-    <div>
-      <h1 class="doc-title">${escapeHtml(docTitle)}</h1>
-      <p class="doc-sub">${escapeHtml(docSubtitle)}</p>
-    </div>
-    <div class="status-pill">${isReconciliation ? '✓ CONCILIADO' : '✓ PAGADO'}</div>
-  </div>
-
-  <div class="meta-row">
-    <div><strong>Fecha de emisión:</strong> ${escapeHtml(emissionDate)} · ${escapeHtml(emissionTime)}</div>
-    <div><strong>Fecha de movimiento:</strong> ${escapeHtml(fmtDate(tx.fecha))}</div>
-  </div>
-
-  <div class="section">
-    <div class="section-title">I. DATOS GENERALES DE LA OPERACIÓN</div>
-    <table>
-      <tr><th>Servicio / Rubro municipal</th><td>${escapeHtml(serviceName)}</td></tr>
-      <tr><th>Concepto</th><td>${escapeHtml(tx.concepto)}</td></tr>
-      <tr><th>Contribuyente / Ciudadano</th><td>${escapeHtml(tx.ciudadano)}</td></tr>
-      <tr><th>Folio de operación</th><td class="mono">${escapeHtml(tx.folio)}</td></tr>
-    </table>
-  </div>
-
-  ${propertySectionHtml}
-
-  <div class="section">
-    <div class="section-title">${propertyRows.length > 0 ? 'III' : 'II'}. COTEJO FINANCIERO Y REFERENCIA BANCARIA</div>
-    <table>
-      <tr><th>Método de pago</th><td>${escapeHtml(tx.metodoPago)}</td></tr>
-      <tr><th>Institución bancaria</th><td>${escapeHtml(tx.banco)}</td></tr>
-      <tr><th>Referencia bancaria / Clave SPEI</th><td class="mono">${escapeHtml(tx.referenciaBancaria)}</td></tr>
-    </table>
-    <div class="amount-grid">
-      <div class="amount-card">
-        <div class="amount-label">Importe en sistema</div>
-        <div class="amount-value">${escapeHtml(fmtMoney(tx.montoSistema))} MXN</div>
-      </div>
-      <div class="amount-card highlight">
-        <div class="amount-label">Importe acreditado en banco</div>
-        <div class="amount-value">${escapeHtml(fmtMoney(tx.montoBanco || tx.montoSistema))} MXN</div>
-      </div>
-      <div class="amount-card">
-        <div class="amount-label">Variación neta</div>
-        <div class="amount-value">${escapeHtml(fmtMoney(isReconciliation ? diff : 0))} MXN</div>
+    <div class="hero">
+      <div class="hero-total"><small>Total ${isReconciliation ? 'acreditado' : 'pagado'}</small><b>${e(fmtMoney(total))}</b><span>MXN · ${e(serviceName)}</span></div>
+      <div class="hero-items">
+        <div class="hero-item"><small>Fecha de pago</small><b>${e(fmtDate(tx.fecha))}</b></div>
+        <div class="hero-item"><small>Método</small><b>${e(tx.metodoPago)}</b></div>
+        <div class="hero-item"><small>Institución</small><b>${e(tx.banco)}</b></div>
+        <div class="hero-item"><small>Referencia</small><b class="mono">${e(tx.referenciaBancaria)}</b></div>
       </div>
     </div>
-  </div>
 
-  ${auditSectionHtml}
+    <div class="grid">
+      <div class="box"><h2>Contribuyente</h2><table>${rows([
+        { label: 'Nombre', value: tx.ciudadano },
+        { label: 'Servicio', value: serviceName },
+        { label: 'Concepto', value: tx.concepto },
+      ])}</table></div>
+      ${propertyRows ? `<div class="box"><h2>Datos avalados</h2><table>${propertyRows}</table></div>` : `<div class="box"><h2>Operación</h2><table>${rows([
+        { label: 'Folio', value: tx.folio, mono: true },
+        { label: 'Referencia', value: tx.referenciaBancaria, mono: true },
+        { label: 'Estado', value: stamp },
+      ])}</table></div>`}
+    </div>
 
-  <div class="signatures">
-    <div class="sig-box">
-      <div class="sig-line"></div>
-      <div class="sig-name">${escapeHtml(isReconciliation ? issuerName || 'Titular de Conciliación Bancaria' : tx.ciudadano)}</div>
-      <div class="sig-role">${isReconciliation ? 'Responsable de Validación y Dictamen' : 'Contribuyente / Solicitante'}</div>
-    </div>
-    <div class="sig-box">
-      <div class="sig-line"></div>
-      <div class="sig-name">Tesorería Municipal · CityPay</div>
-      <div class="sig-role">Sello Digital de Acreditación Oficial</div>
-    </div>
-  </div>
+    ${auditRows ? `<div class="box"><h2>Dictamen y auditoría</h2><table>${auditRows}</table></div>` : ''}
 
-  <div class="seal-box">
-    <div><strong>Sello digital de integridad:</strong> <span class="seal-code">${escapeHtml(seal)}</span></div>
-    <div style="margin-top:4px;">
-      Este documento avala formalmente la realización y registro del movimiento señalado en el Sistema Municipal CityPay.
-      Conserve este PDF como comprobante oficial para cualquier aclaración o auditoría administrativa.
+    <div class="signs">
+      <div class="sign"><i></i><b>${e(isReconciliation ? issuerName || 'Responsable de conciliación' : tx.ciudadano)}</b><span>${isReconciliation ? 'Validación y dictamen' : 'Contribuyente'}</span></div>
+      <div class="sign"><i></i><b>Tesorería Municipal</b><span>Sello digital de acreditación</span></div>
     </div>
+
+    <div class="seal"><div>Sello digital de integridad<br/><b>${e(seal)}</b></div><div style="flex:1">Este documento acredita el registro del movimiento en el sistema municipal CityPay. Consérvelo para cualquier aclaración.</div></div>
+
+    <div class="cut"><span>✂ Recorte aquí · Talón para el contribuyente</span></div>
+    <div class="stub">
+      <div><small>Folio</small><b class="mono">${e(tx.folio)}</b></div>
+      <div style="flex:1"><small>Concepto</small><b>${e(tx.concepto)}</b></div>
+      <div><small>Fecha</small><b>${e(fmtDate(tx.fecha))}</b></div>
+      <div style="text-align:right"><small>Total</small><b class="amt">${e(fmtMoney(total))}</b></div>
+    </div>
+    <div class="foot">Sello ${e(seal)} · CityPay · Tesorería Municipal</div>
   </div>
+</div>
 </body>
 </html>`;
 }
 
+/** En web imprime solo el comprobante (no la página) usando un iframe oculto. */
+function printHtmlOnWeb(html: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (typeof document === 'undefined') {
+      reject(new Error('No se pudo abrir la impresión.'));
+      return;
+    }
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    document.body.appendChild(frame);
+    const cleanup = () => setTimeout(() => frame.remove(), 1000);
+    frame.onload = () => {
+      const win = frame.contentWindow;
+      if (!win) {
+        cleanup();
+        reject(new Error('No se pudo abrir la impresión.'));
+        return;
+      }
+      win.onafterprint = cleanup;
+      setTimeout(() => {
+        win.focus();
+        win.print();
+        resolve();
+      }, 150);
+    };
+    frame.srcdoc = html;
+  });
+}
+
+/** Abre el diálogo de impresión con el diseño del comprobante (impresora o "Guardar como PDF"). */
+export async function printFormalReceipt(options: GeneratePdfOptions): Promise<void> {
+  const html = buildOfficialHtml(options);
+  if (Platform.OS === 'web') {
+    await printHtmlOnWeb(html);
+    return;
+  }
+  await Print.printAsync({ html });
+}
+
 /**
- * Genera y comparte/descarga un documento PDF formal para conciliación bancaria o pago ciudadano.
- * En Expo Go Android, `ExpoSharing.shareAsync` puede rechazar URIs del directorio temporal de `Print`,
- * por lo que en ese caso abre automáticamente la vista nativa de impresión / "Guardar como PDF".
+ * Genera el comprobante como archivo PDF y lo comparte (guardar, enviar, AirDrop…).
+ * En web no hay archivo: se abre la impresión del comprobante, donde se puede elegir "Guardar como PDF".
  */
 export async function exportFormalPaymentPdf(options: GeneratePdfOptions): Promise<void> {
   const html = buildOfficialHtml(options);
 
   if (Platform.OS === 'web') {
-    await Print.printAsync({ html });
+    await printHtmlOnWeb(html);
     return;
   }
 
   try {
     const { uri } = await Print.printToFileAsync({ html });
-    const canShare = await Sharing.isAvailableAsync();
-    if (canShare) {
+    if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(uri, {
         mimeType: 'application/pdf',
         UTI: 'com.adobe.pdf',
         dialogTitle:
           options.kind === 'reconciliation'
-            ? `Dictamen de Conciliación ${options.transaction.folio}`
-            : `Comprobante Oficial ${options.transaction.folio}`,
+            ? `Dictamen de conciliación ${options.transaction.folio}`
+            : `Comprobante ${options.transaction.folio}`,
       });
       return;
     }
   } catch {
-    // Fallback al diálogo nativo de impresión / Guardar como PDF (funciona siempre en Expo Go Android/iOS)
+    // Si no se puede compartir el archivo, se abre la impresión nativa (permite guardar como PDF).
   }
 
   await Print.printAsync({ html });

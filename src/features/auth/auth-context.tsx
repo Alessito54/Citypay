@@ -2,8 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { AppState, Platform } from 'react-native';
 
 import { getPermissions, isStaff, type RolePermissions } from '@/lib/roles';
-import { authService, saveRolePreviewOverride } from '@/services/auth-service';
-import { usersService } from '@/services/users-service';
+import { authService } from '@/services/auth-service';
 import type { Session } from '@/types';
 
 interface AuthValue {
@@ -15,8 +14,6 @@ interface AuthValue {
   signUp: (email: string, password: string, displayName?: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
-  /** Cambia el rol/coordinación activo para evaluar permisos por área del Ayuntamiento de Orizaba. */
-  switchRolePreview: (role: string, department: string | null) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -71,24 +68,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
   }, []);
 
-  const switchRolePreview = useCallback(async (role: string, department: string | null) => {
-    const cleanDept = role === 'citizen' ? null : department;
-    try {
-      await usersService.updateMyPreviewRole({ role, department: cleanDept });
-      await saveRolePreviewOverride(null);
-    } catch {
-      // Si el servidor remoto está en producción o aún no expone /me/role-preview, guarda vista previa local en dev
-    }
-    setSession((prev) => {
-      if (!prev) return prev;
-      const next: Session = { ...prev, role, department: cleanDept };
-      if (__DEV__) {
-        void saveRolePreviewOverride({ uid: prev.uid, role, department: cleanDept });
-      }
-      return next;
-    });
-  }, []);
-
   const permissions = useMemo(() => getPermissions(session), [session]);
 
   const value = useMemo(
@@ -101,9 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       sendPasswordReset: authService.sendPasswordReset,
       signOut,
-      switchRolePreview,
     }),
-    [session, loading, permissions, signIn, signUp, signOut, switchRolePreview],
+    [session, loading, permissions, signIn, signUp, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

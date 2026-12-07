@@ -47,18 +47,6 @@ export class UsersController {
     return this.usersService.updateProfile(userId, dto);
   }
 
-  /**
-   * En entornos de evaluación / desarrollo (NODE_ENV !== 'production'), permite probar
-   * distintos roles y coordinaciones del H. Ayuntamiento de Orizaba desde el propio perfil.
-   */
-  @Patch('me/role-preview')
-  updateMyRolePreview(@CurrentUser('id') userId: string, @Body() dto: UpdateUserRoleDto) {
-    if (process.env.NODE_ENV === 'production') {
-      throw new ForbiddenException('El cambio rápido de rol de evaluación está deshabilitado en producción.');
-    }
-    return this.usersService.updateSelfPreviewRole(userId, dto);
-  }
-
   @Get()
   findAll(
     @CurrentUser() actor: User,

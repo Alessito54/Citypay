@@ -7,7 +7,7 @@ import { Button, FieldMessage, InfoList, InputFrame, SelectField, SheetHeader, S
 import { FONT, RADIUS } from '@/constants/colors';
 import { fmtMoney, SERVICE_ICON, SERVICE_LABEL } from '@/features/reconciliation/format';
 import { useTheme } from '@/features/theme/theme-context';
-import { exportFormalPaymentPdf, type PdfPropertyAval } from '@/services/pdf-receipt-service';
+import { exportFormalPaymentPdf, printFormalReceipt, type PdfPropertyAval } from '@/services/pdf-receipt-service';
 import type { CitizenDebt, MunicipalCitizenData, Transaction } from '@/types';
 
 const METHODS = ['Tarjeta de débito / crédito', 'Transferencia SPEI', 'CoDi / QR bancario'];
@@ -191,6 +191,16 @@ export function CitizenPaySheet({
     }
   };
 
+  const handlePrint = async () => {
+    if (!receipt) return;
+    setError(null);
+    try {
+      await printFormalReceipt({ kind: 'payment', transaction: receipt, propertyAval: savedAval });
+    } catch {
+      setError('No se pudo abrir la impresión. Inténtalo de nuevo.');
+    }
+  };
+
   const fieldTextStyle = {
     flex: 1,
     minWidth: 0,
@@ -248,6 +258,7 @@ export function CitizenPaySheet({
                   loading={exportingPdf}
                   onPress={handleDownloadPdf}
                 />
+                <Button variant="secondary" icon="printer" label="Imprimir comprobante" onPress={handlePrint} />
                 <Button variant="secondary" label="Finalizar" onPress={onClose} />
               </View>
             ) : (

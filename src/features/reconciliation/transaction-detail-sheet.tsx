@@ -7,7 +7,7 @@ import { Button, FieldMessage, InfoList, SheetHeader, SheetPanel, type InfoRow }
 import { FONT, RADIUS } from '@/constants/colors';
 import { useAuth } from '@/features/auth/auth-context';
 import { useTheme } from '@/features/theme/theme-context';
-import { exportFormalPaymentPdf } from '@/services/pdf-receipt-service';
+import { exportFormalPaymentPdf, printFormalReceipt } from '@/services/pdf-receipt-service';
 import type { Transaction } from '@/types';
 
 import { fmtDate, fmtMoney, SERVICE_ICON, SERVICE_LABEL } from './format';
@@ -26,6 +26,15 @@ export function TransactionDetailSheet() {
   const justResolved = resolvedIds.has(tx.id);
   const canReconcile = tx.estado !== 'conciliado' && permissions.canReconcilePayments;
   const canExportPdf = tx.estado === 'conciliado' || justResolved;
+
+  const handlePrint = async () => {
+    setPdfError(null);
+    try {
+      await printFormalReceipt({ kind: 'reconciliation', transaction: tx, issuerName: session?.displayName });
+    } catch {
+      setPdfError('No se pudo abrir la impresión. Inténtalo de nuevo.');
+    }
+  };
 
   const handleDownloadPdf = async () => {
     setExportingPdf(true);
@@ -90,6 +99,7 @@ export function TransactionDetailSheet() {
               loading={exportingPdf}
               onPress={handleDownloadPdf}
             />
+            <Button variant="secondary" icon="printer" label="Imprimir dictamen" onPress={handlePrint} />
             <Button variant="secondary" label="Listo" onPress={close} />
           </View>
         </View>
@@ -107,6 +117,9 @@ export function TransactionDetailSheet() {
               loading={exportingPdf}
               onPress={handleDownloadPdf}
             />
+          ) : null}
+          {canExportPdf ? (
+            <Button variant="secondary" icon="printer" label="Imprimir dictamen" onPress={handlePrint} />
           ) : null}
           {canReconcile ? (
             <>

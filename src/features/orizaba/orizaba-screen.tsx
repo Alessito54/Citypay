@@ -195,38 +195,6 @@ export function OrizabaScreen() {
           </Text>
         </View>
 
-        <Section label="Guía rápida de trámites y atención">
-          <View style={{ gap: 10 }}>
-            {activeGuide.map((item) => (
-              <Pressable
-                key={item.title}
-                accessibilityRole="button"
-                accessibilityLabel={`${item.title}. ${item.cta}`}
-                onPress={item.onPress}
-                style={({ pressed }) => [
-                  s.guideCard,
-                  { backgroundColor: colors.white, borderColor: colors.border, borderLeftColor: colors.blue },
-                  pressed && { backgroundColor: colors.blueSoft },
-                ]}>
-                <View style={s.guideTop}>
-                  <View style={[s.guideIcon, { backgroundColor: colors.blueIcon }]}>
-                    <Icon name={item.icon} size={20} color={colors.blue} strokeWidth={2.2} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[s.guideTitle, { color: colors.text1 }]}>{item.title}</Text>
-                    <Text style={[s.guideWhere, { color: colors.blue }]}>{item.where}</Text>
-                  </View>
-                </View>
-                <Text style={[s.guideBody, { color: colors.text2 }]}>{item.body}</Text>
-                <View style={[s.guideCtaRow, { borderTopColor: colors.divider }]}>
-                  <Text style={[s.guideCtaText, { color: colors.blue }]}>{item.cta}</Text>
-                  <Icon name="chevronRight" size={16} color={colors.blue} strokeWidth={2.5} />
-                </View>
-              </Pressable>
-            ))}
-          </View>
-        </Section>
-
         {permissions.canManageStaff ? (
           <Section
             label="Asignación de personal por área (Administración / Recursos Humanos)"
@@ -292,6 +260,38 @@ export function OrizabaScreen() {
             </View>
           </Section>
         ) : null}
+
+        <Section label="Guía rápida de trámites y atención">
+          <View style={{ gap: 10 }}>
+            {activeGuide.map((item) => (
+              <Pressable
+                key={item.title}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.title}. ${item.cta}`}
+                onPress={item.onPress}
+                style={({ pressed }) => [
+                  s.guideCard,
+                  { backgroundColor: colors.white, borderColor: colors.border, borderLeftColor: colors.blue },
+                  pressed && { backgroundColor: colors.blueSoft },
+                ]}>
+                <View style={s.guideTop}>
+                  <View style={[s.guideIcon, { backgroundColor: colors.blueIcon }]}>
+                    <Icon name={item.icon} size={20} color={colors.blue} strokeWidth={2.2} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[s.guideTitle, { color: colors.text1 }]}>{item.title}</Text>
+                    <Text style={[s.guideWhere, { color: colors.blue }]}>{item.where}</Text>
+                  </View>
+                </View>
+                <Text style={[s.guideBody, { color: colors.text2 }]}>{item.body}</Text>
+                <View style={[s.guideCtaRow, { borderTopColor: colors.divider }]}>
+                  <Text style={[s.guideCtaText, { color: colors.blue }]}>{item.cta}</Text>
+                  <Icon name="chevronRight" size={16} color={colors.blue} strokeWidth={2.5} />
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        </Section>
 
         <Section label="¿A qué área municipal dirigirse?">
           <View style={{ gap: 10 }}>

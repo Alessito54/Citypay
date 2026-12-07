@@ -22,7 +22,7 @@ import { fmtDate, fmtMoney, SERVICE_ICON, SERVICE_LABEL } from '@/features/recon
 import { ScreenTop } from '@/features/shell/screen-top';
 import { useTheme } from '@/features/theme/theme-context';
 import { citizenFinanceService } from '@/services/citizen-finance-service';
-import { exportFormalPaymentPdf } from '@/services/pdf-receipt-service';
+import { exportFormalPaymentPdf, printFormalReceipt, type GeneratePdfOptions } from '@/services/pdf-receipt-service';
 import type { CitizenDebt, MunicipalCitizenData, Servicio, Transaction } from '@/types';
 
 import { CitizenPaySheet } from './citizen-pay-sheet';
@@ -134,6 +134,19 @@ export function CitizenPaymentsScreen() {
       setLinkBusy(false);
     }
   }, [uid, linkTypeLabel, linkRef]);
+
+  const receiptOptions = (p: Transaction): GeneratePdfOptions => ({
+    kind: 'payment',
+    transaction: p,
+    propertyAval: {
+      ownerName: session?.displayName,
+      cadastralKey: p.servicio === 'predial' ? muniData.cadastralKey : undefined,
+      propertyAddress: muniData.propertyAddress,
+      propertyType: p.servicio === 'predial' ? muniData.propertyType : undefined,
+      waterContract: p.servicio === 'agua' ? muniData.waterAccount : undefined,
+      vehiclePlate: p.servicio === 'multas' ? muniData.vehiclePlates : undefined,
+    },
+  });
 
   const handleSaveMunicipalData = useCallback(
     async (next: MunicipalCitizenData) => {
@@ -322,7 +335,7 @@ export function CitizenPaymentsScreen() {
                       </View>
                       <Text style={[s.debtConcept, { color: colors.text1 }]}>{debt.concept}</Text>
                       <Text style={[s.debtMeta, { color: colors.text3 }]}>
-                        Folio {debt.folio} · Vence: {fmtDate(debt.dueDate)}
+                        Folio {debt.folio} · {isOverdue ? 'Venció' : 'Vence'}: {fmtDate(debt.dueDate)}
                       </Text>
                     </View>
                   </View>
@@ -369,27 +382,24 @@ export function CitizenPaymentsScreen() {
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 4 }}>
                     <Text style={[s.paidAmount, { color: colors.success }]}>{fmtMoney(p.montoSistema)}</Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Descargar PDF del recibo ${p.folio}`}
-                      onPress={() =>
-                        void exportFormalPaymentPdf({
-                          kind: 'payment',
-                          transaction: p,
-                          propertyAval: {
-                            ownerName: session?.displayName,
-                            cadastralKey: p.servicio === 'predial' ? muniData.cadastralKey : undefined,
-                            propertyAddress: muniData.propertyAddress,
-                            propertyType: p.servicio === 'predial' ? muniData.propertyType : undefined,
-                            waterContract: p.servicio === 'agua' ? muniData.waterAccount : undefined,
-                            vehiclePlate: p.servicio === 'multas' ? muniData.vehiclePlates : undefined,
-                          },
-                        })
-                      }
-                      style={[s.pdfChip, { backgroundColor: colors.blueSoft, borderColor: colors.blue }]}>
-                      <Icon name="download" size={12} color={colors.blue} strokeWidth={2.4} />
-                      <Text style={[s.pdfChipText, { color: colors.blue }]}>PDF</Text>
-                    </Pressable>
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Imprimir comprobante ${p.folio}`}
+                        onPress={() => void printFormalReceipt(receiptOptions(p)).catch(() => {})}
+                        style={[s.pdfChip, { backgroundColor: colors.blueSoft, borderColor: colors.blue }]}>
+                        <Icon name="printer" size={12} color={colors.blue} strokeWidth={2.4} />
+                        <Text style={[s.pdfChipText, { color: colors.blue }]}>Imprimir</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Descargar PDF del recibo ${p.folio}`}
+                        onPress={() => void exportFormalPaymentPdf(receiptOptions(p)).catch(() => {})}
+                        style={[s.pdfChip, { backgroundColor: colors.blueSoft, borderColor: colors.blue }]}>
+                        <Icon name="download" size={12} color={colors.blue} strokeWidth={2.4} />
+                        <Text style={[s.pdfChipText, { color: colors.blue }]}>PDF</Text>
+                      </Pressable>
+                    </View>
                   </View>
                 </View>
               ))

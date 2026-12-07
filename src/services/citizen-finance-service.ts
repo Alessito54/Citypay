@@ -33,6 +33,31 @@ async function writeStorage<T>(key: string, value: T): Promise<void> {
   }
 }
 
+/** Fecha local AAAA-MM-DD (hoy + `days`). */
+function isoDay(days = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Regla: lo no pagado cuya fecha límite ya pasó está vencido; si no, está por pagar. */
+export function withEffectiveStatus(debt: CitizenDebt): CitizenDebt {
+  if (debt.status === 'paid') return debt;
+  const status = debt.dueDate.slice(0, 10) < isoDay() ? 'overdue' : 'pending';
+  return status === debt.status ? debt : { ...debt, status };
+}
+
+/** Aplica la regla de vencimiento y muestra primero lo vencido, luego por fecha límite. */
+function byUrgency(list: CitizenDebt[]): CitizenDebt[] {
+  return list
+    .map(withEffectiveStatus)
+    .sort(
+      (a, b) =>
+        Number(b.status === 'overdue') - Number(a.status === 'overdue') || a.dueDate.localeCompare(b.dueDate),
+    );
+}
+
 function buildFallbackDebts(uid: string): CitizenDebt[] {
   const tag = uid.replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase() || '2026';
   return [
@@ -41,7 +66,7 @@ function buildFallbackDebts(uid: string): CitizenDebt[] {
       folio: `PRE-${tag}-01`,
       concept: 'Impuesto Predial — Bimestre Actual (Predio Urbano)',
       amount: 1685.5,
-      dueDate: '2026-12-15',
+      dueDate: isoDay(12),
       status: 'pending',
       serviceSlug: 'predial',
       serviceName: 'Impuesto Predial y Catastro',
@@ -51,7 +76,7 @@ function buildFallbackDebts(uid: string): CitizenDebt[] {
       folio: `AGU-${tag}-02`,
       concept: 'Agua Potable y Alcantarillado — Consumo Mensual',
       amount: 390.0,
-      dueDate: '2026-11-30',
+      dueDate: isoDay(5),
       status: 'pending',
       serviceSlug: 'agua',
       serviceName: 'Agua Potable y Drenaje',
@@ -61,7 +86,7 @@ function buildFallbackDebts(uid: string): CitizenDebt[] {
       folio: `TRA-${tag}-03`,
       concept: 'Boleta de Tránsito — Estacionamiento en zona restringida',
       amount: 868.0,
-      dueDate: '2026-11-28',
+      dueDate: isoDay(-7),
       status: 'overdue',
       serviceSlug: 'multas',
       serviceName: 'Tránsito y Vialidad',
@@ -87,7 +112,7 @@ function normalizeApiDebt(raw: any): CitizenDebt {
     folio: String(raw.folio ?? 'ADE-2026'),
     concept,
     amount: Number(raw.amount ?? 0),
-    dueDate: String(raw.dueDate ?? '2026-12-15'),
+    dueDate: String(raw.dueDate ?? isoDay(15)).slice(0, 10),
     status: raw.status === 'paid' ? 'paid' : raw.status === 'overdue' ? 'overdue' : 'pending',
     serviceSlug: slug,
     serviceName:
@@ -114,17 +139,17 @@ export const citizenFinanceService = {
         ];
         storedMap[uid] = merged;
         await writeStorage(LOCAL_DEBTS_KEY, storedMap);
-        return merged;
+        return byUrgency(merged);
       }
     } catch {
       // Si el servidor aún no responde /debts/me o está despertando, usa respaldo local persistente
     }
 
-    if (localItems.length > 0) return localItems;
+    if (localItems.length > 0) return byUrgency(localItems);
     const seeded = buildFallbackDebts(uid);
     storedMap[uid] = seeded;
     await writeStorage(LOCAL_DEBTS_KEY, storedMap);
-    return seeded;
+    return byUrgency(seeded);
   },
 
   async linkDebt(
@@ -137,7 +162,7 @@ export const citizenFinanceService = {
         method: 'POST',
         body: payload,
       });
-      return normalizeApiDebt(created);
+      return withEffectiveStatus(normalizeApiDebt(created));
     } catch {
       // Respaldo inmediato si el backend en la nube aún no tiene desplegado POST /debts/link
       const suffix = Math.floor(1000 + Math.random() * 9000);
@@ -153,7 +178,7 @@ export const citizenFinanceService = {
               ? `Servicio de Agua Potable — Contrato ${ref}`
               : `Infracción / Reporte de Tránsito — Placa o Folio ${ref}`),
         amount: payload.amount && payload.amount > 0 ? payload.amount : payload.serviceSlug === 'predial' ? 1840 : payload.serviceSlug === 'agua' ? 465 : 980,
-        dueDate: '2026-12-20',
+        dueDate: isoDay(15),
         status: 'pending',
         serviceSlug: payload.serviceSlug,
         serviceName:
@@ -225,8 +250,9 @@ export const citizenFinanceService = {
       waterAccount: '',
       vehiclePlates: '',
       driverLicense: '',
-      ...(stored[uid] ?? {}),
+      // Lo del servidor primero; lo guardado en este dispositivo (más reciente) encima.
       ...(fromSession ?? {}),
+      ...(stored[uid] ?? {}),
     };
   },
 

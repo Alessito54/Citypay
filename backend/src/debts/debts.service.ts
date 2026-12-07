@@ -37,6 +37,14 @@ export class DebtsService {
       });
     }
 
+    // El estado depende de la fecha: lo no pagado cuya fecha límite ya pasó está vencido.
+    const today = this.todayInMexico();
+    const stale = list.filter((d) => d.status !== DebtStatus.PAID && this.statusFor(d.dueDate, today) !== d.status);
+    for (const d of stale) d.status = this.statusFor(d.dueDate, today);
+    if (stale.length) await this.debtRepository.save(stale);
+
+    list.sort((a, b) => Number(b.status === DebtStatus.OVERDUE) - Number(a.status === DebtStatus.OVERDUE));
+
     return list.map((d) => ({
       id: d.id,
       folio: d.folio,
@@ -66,8 +74,8 @@ export class DebtsService {
     const defaultAmount =
       input.serviceSlug === 'predial' ? 1840.0 : input.serviceSlug === 'agua' ? 465.0 : 980.0;
 
-    const due = new Date();
-    due.setDate(due.getDate() + 15);
+    const due = new Date(`${this.todayInMexico()}T12:00:00Z`);
+    due.setUTCDate(due.getUTCDate() + 15);
 
     const created = await this.debtRepository.save(
       this.debtRepository.create({
@@ -102,6 +110,15 @@ export class DebtsService {
     return debt;
   }
 
+  /** Fecha de hoy (AAAA-MM-DD) en la zona horaria del municipio. */
+  private todayInMexico(): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
+  }
+
+  private statusFor(dueDate: string, today: string): DebtStatus {
+    return String(dueDate).slice(0, 10) < today ? DebtStatus.OVERDUE : DebtStatus.PENDING;
+  }
+
   private inferSlug(concept: string): 'predial' | 'agua' | 'multas' {
     const lower = concept.toLowerCase();
     if (lower.includes('agua') || lower.includes('drenaje')) return 'agua';
@@ -115,13 +132,18 @@ export class DebtsService {
     const services = await this.serviceRepository.find();
     const bySlug = Object.fromEntries(services.map((s) => [s.slug, s.id]));
     const uidTag = userId.replace(/-/g, '').slice(0, 5).toUpperCase();
+    const inDays = (n: number) => {
+      const d = new Date(`${this.todayInMexico()}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
 
     const defaults = [
       {
         folio: `PRE-${uidTag}-01`,
         concept: 'Impuesto Predial — Bimestre Actual (Predio Urbano)',
         amount: 1685.5,
-        dueDate: '2026-12-15',
+        dueDate: inDays(12),
         status: DebtStatus.PENDING,
         userId,
         serviceId: bySlug.predial ?? null,
@@ -130,7 +152,7 @@ export class DebtsService {
         folio: `AGU-${uidTag}-02`,
         concept: 'Agua Potable y Alcantarillado — Consumo Mensual',
         amount: 390.0,
-        dueDate: '2026-11-30',
+        dueDate: inDays(5),
         status: DebtStatus.PENDING,
         userId,
         serviceId: bySlug.agua ?? null,
@@ -139,7 +161,7 @@ export class DebtsService {
         folio: `TRA-${uidTag}-03`,
         concept: 'Infracción de Tránsito — Estacionamiento en zona restringida',
         amount: 868.0,
-        dueDate: '2026-11-28',
+        dueDate: inDays(-7),
         status: DebtStatus.OVERDUE,
         userId,
         serviceId: bySlug.multas ?? null,

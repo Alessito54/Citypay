@@ -18,10 +18,4 @@ export const usersService = {
     });
   },
 
-  async updateMyPreviewRole(payload: { role: string; department?: string | null }): Promise<ManagedUser> {
-    return apiClient<ManagedUser>('/users/me/role-preview', {
-      method: 'PATCH',
-      body: payload,
-    });
-  },
 };

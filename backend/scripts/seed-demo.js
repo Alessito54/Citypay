@@ -147,6 +147,31 @@ async function main() {
     const tesoreria = staff.find((s) => s.department === 'ingresos') ?? anyStaff;
 
     const ciudadano = (await db.query(`select id, display_name from users where email = 'ciudadano@citypay.gob.mx'`)).rows[0];
+    // ---------- Datos personales de las cuentas demo ----------
+    const PERFILES = {
+      'ciudadano@citypay.gob.mx': {
+        phone: '272 724 1583',
+        municipalData: {
+          cadastralKey: '30-118-045-012',
+          propertyAddress: 'Sur 9 #214, Col. Centro, Orizaba, Ver. C.P. 94300',
+          propertyType: 'Urbano',
+          waterAccount: 'AG-0451873',
+          vehiclePlates: 'YHT-482-B',
+          driverLicense: 'VER-2019-558731',
+        },
+      },
+      'funcionario@citypay.gob.mx': { phone: '272 726 2201' },
+      'tesoreria@citypay.gob.mx': { phone: '272 726 2205' },
+      'supervisor@citypay.gob.mx': { phone: '272 726 2210' },
+      'admin@citypay.gob.mx': { phone: '272 726 2200' },
+    };
+    for (const [email, p] of Object.entries(PERFILES)) {
+      await db.query(
+        `update users set phone = $2, municipal_data = coalesce($3::jsonb, municipal_data), updated_at = now() where email = $1`,
+        [email, p.phone, p.municipalData ? JSON.stringify(p.municipalData) : null],
+      );
+    }
+
     const services = Object.fromEntries((await db.query('select id, slug from municipal_services')).rows.map((r) => [r.slug, r.id]));
 
     // ---------- Vecinos demo ----------
@@ -246,7 +271,8 @@ async function main() {
       await db.query(
         `insert into debts (folio, concept, amount, due_date, status, user_id, service_id, created_at, updated_at)
          values ($1,$2,$3,$4,$5,$6,$7,now(),now())`,
-        [folio, concept, amount, isoDate(due), status, userId, services[slug] ?? null],
+        // Regla: si no está pagado, el estado sale de la fecha (vencido si la fecha límite ya pasó).
+        [folio, concept, amount, isoDate(due), status === 'paid' ? 'paid' : dueInDays < 0 ? 'overdue' : 'pending', userId, services[slug] ?? null],
       );
       adeudos++;
     };

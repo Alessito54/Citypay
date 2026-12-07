@@ -6,7 +6,7 @@ export type IconName =
   | 'bell' | 'chevronRight' | 'chevronDown' | 'chevronLeft' | 'search' | 'mail' | 'lock'
   | 'eye' | 'eyeOff' | 'globe' | 'calendar' | 'bulb' | 'pin' | 'locate' | 'x' | 'xCircle'
   | 'camera' | 'image' | 'send' | 'file' | 'settings' | 'check' | 'logout' | 'tool'
-  | 'sun' | 'moon' | 'download';
+  | 'sun' | 'moon' | 'download' | 'printer';
 
 const ICONS: Record<IconName, ReactNode> = {
   money: <><Line x1="12" y1="1" x2="12" y2="23" /><Path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></>,
@@ -44,6 +44,7 @@ const ICONS: Record<IconName, ReactNode> = {
   logout: <><Path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><Polyline points="16 17 21 12 16 7" /><Line x1="21" y1="12" x2="9" y2="12" /></>,
   sun: <><Circle cx="12" cy="12" r="5" /><Line x1="12" y1="1" x2="12" y2="3" /><Line x1="12" y1="21" x2="12" y2="23" /><Line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><Line x1="18.36" y1="18.36" x2="19.78" y2="19.78" /><Line x1="1" y1="12" x2="3" y2="12" /><Line x1="21" y1="12" x2="23" y2="12" /><Line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><Line x1="18.36" y1="5.64" x2="19.78" y2="4.22" /></>,
   moon: <Path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />,
+  printer: <><Polyline points="6 9 6 2 18 2 18 9" /><Path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><Rect x="6" y="14" width="12" height="8" /></>,
   download: <><Path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><Polyline points="7 10 12 15 17 10" /><Line x1="12" y1="15" x2="12" y2="3" /></>,
 };
 

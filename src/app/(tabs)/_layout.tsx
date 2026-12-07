@@ -9,27 +9,81 @@ import { Icon, type IconName } from '@/components/icon';
 import { cardShadow } from '@/components/ui';
 import { FONT } from '@/constants/colors';
 import { useAuth } from '@/features/auth/auth-context';
+import type { RolePermissions } from '@/lib/roles';
 import { TransactionReviewHost } from '@/features/reconciliation/transaction-review';
 import { useTheme } from '@/features/theme/theme-context';
 
 type BottomTabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-const TABS: Record<string, { label: string; icon: IconName }> = {
-  index: { label: 'Inicio', icon: 'home' },
-  payments: { label: 'Pagos', icon: 'card' },
-  reports: { label: 'Reportes', icon: 'chat' },
-  orizaba: { label: 'Guía', icon: 'bulb' },
-  profile: { label: 'Perfil', icon: 'user' },
+type TabName = 'index' | 'payments' | 'reports' | 'orizaba' | 'profile';
+type TabPath = '/' | '/payments' | '/reports' | '/orizaba' | '/profile';
+interface TabDef { name: TabName; label: string; icon: IconName }
+
+const PATH_OF: Record<TabName, TabPath> = {
+  index: '/',
+  payments: '/payments',
+  reports: '/reports',
+  orizaba: '/orizaba',
+  profile: '/profile',
 };
 
-type TabPath = '/' | '/payments' | '/reports' | '/orizaba' | '/profile';
+/** Cada tipo de cuenta tiene su propio menú inferior según su propósito. */
+function tabsForRole(role: string, p: RolePermissions): TabDef[] {
+  const perfil: TabDef = { name: 'profile', label: 'Perfil', icon: 'user' };
+  if (!p.isStaff) {
+    return [
+      { name: 'index', label: 'Inicio', icon: 'home' },
+      { name: 'payments', label: 'Mis pagos', icon: 'card' },
+      { name: 'reports', label: 'Mis reportes', icon: 'camera' },
+      { name: 'orizaba', label: 'Guía', icon: 'bulb' },
+      perfil,
+    ];
+  }
+  if (role === 'admin') {
+    return [
+      { name: 'index', label: 'Panel', icon: 'chart' },
+      { name: 'orizaba', label: 'Accesos', icon: 'lock' },
+      { name: 'reports', label: 'Reportes', icon: 'chat' },
+      { name: 'payments', label: 'Pagos', icon: 'card' },
+      perfil,
+    ];
+  }
+  if (role === 'municipal_supervisor') {
+    return [
+      { name: 'index', label: 'Panel', icon: 'chart' },
+      { name: 'reports', label: 'Supervisión', icon: 'eye' },
+      { name: 'payments', label: 'Auditoría', icon: 'money' },
+      { name: 'orizaba', label: 'Directorio', icon: 'globe' },
+      perfil,
+    ];
+  }
+  // Personal de área: solo lo que su coordinación atiende.
+  const tabs: TabDef[] = [{ name: 'index', label: 'Panel', icon: 'chart' }];
+  // Quien solo consulta (p. ej. Contraloría o Egresos) ve "Reportes" / "Pagos" en vez de bandeja de trabajo.
+  if (p.canManageReportStatus) tabs.push({ name: 'reports', label: 'Bandeja', icon: 'tool' });
+  else if (p.canViewAllReports) tabs.push({ name: 'reports', label: 'Reportes', icon: 'eye' });
+  if (p.canViewPayments) {
+    tabs.push(
+      p.canReconcilePayments
+        ? { name: 'payments', label: 'Conciliación', icon: 'money' }
+        : { name: 'payments', label: 'Pagos', icon: 'card' },
+    );
+  }
+  tabs.push(
+    p.canManageStaff
+      ? { name: 'orizaba', label: 'Personal', icon: 'lock' }
+      : { name: 'orizaba', label: 'Directorio', icon: 'globe' },
+  );
+  tabs.push(perfil);
+  return tabs;
+}
 
-function TabBar({ state, emitter, navigateToTab, showPaymentsTab }: BottomTabBarProps & { showPaymentsTab: boolean }) {
+function TabBar({ state, emitter, navigateToTab, tabs }: BottomTabBarProps & { tabs: TabDef[] }) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const visible = state.routes.filter(
-    (r) => TABS[r.name] && (r.name !== 'payments' || showPaymentsTab),
-  );
+  const visible = tabs
+    .map((t) => ({ cfg: t, route: state.routes.find((r) => r.name === t.name) }))
+    .filter((v): v is { cfg: TabDef; route: (typeof state.routes)[number] } => Boolean(v.route));
   return (
     <View
       style={[
@@ -40,8 +94,7 @@ function TabBar({ state, emitter, navigateToTab, showPaymentsTab }: BottomTabBar
           borderTopColor: colors.border,
         },
       ]}>
-      {visible.map((route, i) => {
-        const cfg = TABS[route.name];
+      {visible.map(({ cfg, route }, i) => {
         const active = state.routes[state.index]?.key === route.key;
         const color = active ? colors.blue : colors.text3;
         return (
@@ -69,11 +122,9 @@ export default function TabsLayout() {
   const { colors } = useTheme();
   const pathname = usePathname();
 
-  const showPaymentsTab = !staff || permissions.canViewPayments;
-  const tabPaths = useMemo<TabPath[]>(
-    () => (showPaymentsTab ? ['/', '/payments', '/reports', '/orizaba', '/profile'] : ['/', '/reports', '/orizaba', '/profile']),
-    [showPaymentsTab],
-  );
+  const role = session?.role ?? 'citizen';
+  const tabs = useMemo(() => tabsForRole(role, permissions), [role, permissions]);
+  const tabPaths = useMemo<TabPath[]>(() => tabs.map((t) => PATH_OF[t.name]), [tabs]);
 
   const normalizedPath: TabPath = useMemo(() => {
     if (pathname === '/payments') return '/payments';
@@ -145,7 +196,7 @@ export default function TabsLayout() {
       <GestureDetector gesture={swipeGesture}>
         <Animated.View style={{ flex: 1, opacity: fade, transform: [{ translateX: slideX }] }}>
           <Tabs
-            tabBar={(p) => <TabBar {...p} showPaymentsTab={showPaymentsTab} />}
+            tabBar={(p) => <TabBar {...p} tabs={tabs} />}
             screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}>
             <Tabs.Screen name="index" />
             <Tabs.Screen name="payments" />
