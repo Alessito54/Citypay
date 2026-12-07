@@ -10,6 +10,7 @@ import { C, FONT, TOUCH } from '@/constants/colors';
 import { AuthField, TextLink } from './auth-field';
 import { AUTH_COPY, validateAuth, type AuthErrors, type AuthMode } from './auth-rules';
 import { useAuth } from './auth-context';
+import { DEMO_ACCOUNTS } from './demo-accounts';
 import { LoginBackground } from './login-background';
 
 export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
@@ -34,6 +35,15 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
     setFieldErrors({});
     setMode(m);
     AccessibilityInfo.announceForAccessibility(AUTH_COPY[m].title);
+  };
+
+  const fillDemo = (acc: (typeof DEMO_ACCOUNTS)[number]) => {
+    if (mode !== 'login') switchMode('login');
+    setEmail(acc.email);
+    setPassword(acc.password);
+    setFieldErrors({});
+    setError(null);
+    AccessibilityInfo.announceForAccessibility(`Cuenta de ${acc.label} cargada`);
   };
 
   const clearField = (k: keyof AuthErrors) => fieldErrors[k] && setFieldErrors((f) => ({ ...f, [k]: undefined }));
@@ -176,6 +186,22 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
               <TextLink label={mode === 'login' ? 'Crear una cuenta' : 'Iniciar sesión'} bold onPress={() => switchMode(mode === 'login' ? 'register' : 'login')} />
             </View>
           ) : null}
+
+          <View style={s.demoBox}>
+            <Text style={s.demoTitle}>Cuentas demo</Text>
+            <View style={s.demoRow}>
+              {DEMO_ACCOUNTS.map((acc) => (
+                <Pressable
+                  key={acc.email}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Cargar cuenta demo de ${acc.label}`}
+                  onPress={() => fillDemo(acc)}
+                  style={({ pressed }) => [s.demoChip, email === acc.email && s.demoChipOn, pressed && { opacity: 0.7 }]}>
+                  <Text style={[s.demoChipText, email === acc.email && { color: '#fff' }]}>{acc.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -192,4 +218,10 @@ const s = StyleSheet.create({
   eye: { width: TOUCH + 4, height: 48, alignItems: 'center', justifyContent: 'center' },
   signupRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', columnGap: 6, marginTop: 18 },
   signup: { fontFamily: FONT.sans, fontSize: 14, color: C.text2 },
+  demoBox: { width: '100%', alignItems: 'center', marginTop: 22, gap: 8 },
+  demoTitle: { fontFamily: FONT.sansSemi, fontSize: 11.5, letterSpacing: 0.6, color: C.text3, textTransform: 'uppercase' },
+  demoRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  demoChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: C.inputBorder, backgroundColor: '#fff' },
+  demoChipOn: { backgroundColor: C.blue, borderColor: C.blue },
+  demoChipText: { fontFamily: FONT.sansSemi, fontSize: 12, color: C.blue },
 });
