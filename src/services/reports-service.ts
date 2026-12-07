@@ -71,7 +71,7 @@ export const reportsService = {
       });
     } catch (err) {
       if (err instanceof ApiError && err.statusCode === 0) {
-        throw new Error('No se pudo enviar el reporte: no hay conexión con el servidor. Inténtalo de nuevo.');
+        throw new Error('No se pudo enviar el reporte. Inténtalo de nuevo.');
       }
       throw err;
     }
@@ -84,7 +84,7 @@ export const reportsService = {
   ): Promise<Report> {
     if (isDemoId(id)) {
       const found = DEMO_REPORTS.find((r) => r.id === id);
-      if (!found) throw new Error('Reporte de demostración no encontrado.');
+      if (!found) throw new Error('No encontramos el reporte.');
       return enrichDepartment({
         ...found,
         estado: payload.status,

@@ -7,5 +7,5 @@ export const DEMO_ACCOUNTS: ReadonlyArray<{ label: string; email: string; passwo
   { label: 'Obras públicas', email: 'funcionario@citypay.gob.mx', password: 'CityPay-funcionario-8ad1' },
   { label: 'Tesorería (Ingresos)', email: 'tesoreria@citypay.gob.mx', password: 'CityPay-tesoreria-02c3' },
   { label: 'Supervisor', email: 'supervisor@citypay.gob.mx', password: 'CityPay-supervisor-337d' },
-  { label: 'Admin', email: 'admin@citypay.gob.mx', password: 'CityPay-admin-54d0' },
+  { label: 'Gestor de accesos', email: 'admin@citypay.gob.mx', password: 'CityPay-admin-54d0' },
 ];

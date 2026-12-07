@@ -37,7 +37,7 @@ export function HeaderLogo() {
   );
 }
 
-/** "CITYPAY / ADMIN" logo used on the home screen header. */
+/** "CITYPAY / MUNICIPAL" logo used on the home screen header. */
 export function AdminLogo() {
   const { colors } = useTheme();
   return (
@@ -51,7 +51,7 @@ export function AdminLogo() {
       </Svg>
       <View>
         <Text style={[styles.admin1, { color: colors.blue }]}>CITYPAY</Text>
-        <Text style={[styles.admin2, { color: colors.text3 }]}>ADMIN</Text>
+        <Text style={[styles.admin2, { color: colors.text3 }]}>MUNICIPAL</Text>
       </View>
     </View>
   );

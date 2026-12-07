@@ -27,11 +27,16 @@ export class ApiError extends Error {
   }
 }
 
+// Mensajes genéricos para el usuario: el detalle técnico del servidor no se muestra en pantalla.
 const STATUS_MESSAGE: Record<number, string> = {
-  401: 'Sesión expirada o no autorizada. Inicia sesión nuevamente.',
-  403: 'No tienes permisos para realizar esta acción con tu rol o coordinación actual.',
-  404: 'No se encontró el recurso en el servidor.',
+  400: 'Revisa los datos e inténtalo de nuevo.',
+  401: 'Tu sesión expiró. Inicia sesión nuevamente.',
+  403: 'No tienes permiso para realizar esta acción.',
+  404: 'No encontramos la información solicitada.',
+  409: 'Ya existe un registro con esos datos.',
+  422: 'Revisa los datos e inténtalo de nuevo.',
 };
+const GENERIC_ERROR = 'Ocurrió un error. Inténtalo de nuevo más tarde.';
 
 export async function getAuthToken(): Promise<string | null> {
   try {
@@ -47,11 +52,8 @@ async function authHeader(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-function errorMessage(json: unknown, status: number) {
-  const msg = (json as { message?: unknown } | null)?.message;
-  if (typeof msg === 'string') return msg;
-  if (Array.isArray(msg)) return msg.join('. ');
-  return STATUS_MESSAGE[status] ?? 'Ocurrió un error en la solicitud.';
+function errorMessage(_json: unknown, status: number) {
+  return STATUS_MESSAGE[status] ?? GENERIC_ERROR;
 }
 
 /** JSON request to the CityPay backend, with the Firebase ID token when there is a session. */
@@ -86,7 +88,7 @@ export async function apiClient<T>(
         await new Promise((r) => setTimeout(r, 1500));
         continue;
       }
-      throw new ApiError('No se pudo conectar con el servidor. Revisa tu conexión a internet.', 0, err);
+      throw new ApiError('Sin conexión. Revisa tu internet e inténtalo de nuevo.', 0, err);
     } finally {
       clearTimeout(timer);
     }
@@ -104,5 +106,5 @@ export async function apiClient<T>(
     return json as T;
   }
 
-  throw new ApiError('No se pudo conectar con el servidor.', 0);
+  throw new ApiError('Sin conexión. Revisa tu internet e inténtalo de nuevo.', 0);
 }

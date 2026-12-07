@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AccessibilityInfo, AppState, Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import type { DataSource } from '@/lib/data-source';
 import { departmentLabel, resolveDepartmentForReport } from '@/lib/orizaba';
@@ -64,10 +64,8 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
 
   const dismissLiveAlert = useCallback(() => setLiveAlert(null), []);
 
-  const triggerLiveBanner = useCallback((text: string, reportId: string) => {
-    setLiveAlert({ id: `${reportId}-${Date.now()}`, text, reportId, at: Date.now() });
-    AccessibilityInfo.announceForAccessibility(text);
-  }, []);
+  // Los cambios se reflejan directamente en las listas, sin avisos emergentes.
+  const triggerLiveBanner = useCallback((_text: string, _reportId: string) => {}, []);
 
   // Mantener registro de los IDs y estados conocidos tras la carga inicial
   useEffect(() => {

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { Badge, Button, FieldMessage, Section, SelectField, cardShadow, surface } from '@/components/ui';
@@ -17,7 +17,7 @@ const ROLE_OPTIONS_ADMIN = [
   'Ciudadano',
   'Personal de área',
   'Supervisor',
-  'Administrador',
+  'Gestor de accesos',
 ];
 const ROLE_OPTIONS_HR = ['Ciudadano', 'Personal de área', 'Supervisor'];
 
@@ -25,14 +25,14 @@ const LABEL_TO_ROLE: Record<string, Role> = {
   Ciudadano: 'citizen',
   'Personal de área': 'municipal_official',
   Supervisor: 'municipal_supervisor',
-  Administrador: 'admin',
+  'Gestor de accesos': 'admin',
 };
 
 const ROLE_TO_LABEL: Record<string, string> = {
   citizen: 'Ciudadano',
   municipal_official: 'Personal de área',
   municipal_supervisor: 'Supervisor',
-  admin: 'Administrador',
+  admin: 'Gestor de accesos',
 };
 
 const DEPT_SELECT_OPTIONS = ['Sin área específica', ...MUNICIPAL_DEPARTMENTS.map((d) => d.shortName)];
@@ -84,8 +84,20 @@ export function OrizabaScreen() {
           });
         }
       });
+    // Personas que se registran o cambian de área aparecen sin recargar.
+    const id = setInterval(() => {
+      if (Platform.OS === 'web' && typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (Platform.OS !== 'web' && AppState.currentState !== 'active') return;
+      usersService
+        .list()
+        .then((list) => {
+          if (alive) setUsers(list);
+        })
+        .catch(() => {});
+    }, 10_000);
     return () => {
       alive = false;
+      clearInterval(id);
     };
   }, [permissions.canManageStaff]);
 
@@ -160,7 +172,7 @@ export function OrizabaScreen() {
     {
       icon: 'tool',
       title: 'Atender reportes ciudadanos y actualizar avance',
-      where: 'Pestaña Reportes · Bandeja operativa en tiempo real',
+      where: 'Pestaña Reportes · Bandeja operativa',
       body: 'Consulta las fotografías y el mapa enviados por los ciudadanos, asigna cuadrilla y cambia el estado hasta marcarlo como Resuelto.',
       cta: 'Ir a bandeja de reportes',
       onPress: () => router.navigate('/reports'),
@@ -249,7 +261,7 @@ export function OrizabaScreen() {
                       <Badge label={roleLabel(u.role, u.department)} bg={colors.blueSoft} fg={colors.blue} />
                     </View>
                     {isTargetAdmin ? (
-                      <Text style={[s.lockedNote, { color: colors.text3 }]}>Cuenta de Administración General (protegida).</Text>
+                      <Text style={[s.lockedNote, { color: colors.text3 }]}>Cuenta de Gestión de Accesos (protegida).</Text>
                     ) : (
                       <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
                         <SelectField

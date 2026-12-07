@@ -78,7 +78,7 @@ export function PaymentsScreen() {
             {source === 'demo' ? (
               <Notice
                 tone={sourceReason?.startsWith('Vista previa') ? 'info' : 'warning'}
-                text={sourceReason || 'Conectando con el servidor: se muestran pagos de demostración mientras reconecta.'}
+                text="No pudimos actualizar la información. Inténtalo más tarde."
               />
             ) : null}
             <SearchField

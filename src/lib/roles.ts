@@ -9,14 +9,14 @@ import type { Report, Servicio, Session, Transaction } from '@/types';
 export type Role = 'citizen' | 'municipal_official' | 'municipal_supervisor' | 'admin';
 
 export const ROLE_LABEL: Record<Role, string> = {
-  admin: 'Administración General',
+  admin: 'Gestión de Accesos y Personal',
   municipal_supervisor: 'Supervisión / Contraloría',
   municipal_official: 'Personal de Área Municipal',
   citizen: 'Cuenta Ciudadana',
 };
 
 export const ROLE_SHORT_LABEL: Record<Role, string> = {
-  admin: 'Administrador',
+  admin: 'Gestor de accesos',
   municipal_supervisor: 'Supervisor',
   municipal_official: 'Personal de área',
   citizen: 'Ciudadano',

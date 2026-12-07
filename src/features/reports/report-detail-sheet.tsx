@@ -67,7 +67,7 @@ export function ReportDetailSheet({ report, onClose }: { report: Report; onClose
       });
       setFull((prev) => ({ ...prev, ...updated }));
       setNotes('');
-      setSaveMsg({ text: `Estado actualizado a "${updated.estado}" y sincronizado en tiempo real.`, tone: 'success' });
+      setSaveMsg({ text: `Estado actualizado a "${updated.estado}".`, tone: 'success' });
     } catch (err) {
       setSaveMsg({
         text: err instanceof Error ? err.message : 'No se pudo actualizar el estado del reporte.',

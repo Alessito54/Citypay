@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import { getPermissions, isStaff, type RolePermissions } from '@/lib/roles';
 import { authService, saveRolePreviewOverride } from '@/services/auth-service';
@@ -32,6 +33,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }),
     [],
   );
+
+  // Si alguien cambia el rol, área o nombre de esta cuenta, se refleja sin cerrar sesión.
+  const uid = session?.uid;
+  useEffect(() => {
+    if (!uid) return;
+    const tick = async () => {
+      if (Platform.OS === 'web' && typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (Platform.OS !== 'web' && AppState.currentState !== 'active') return;
+      try {
+        const p = await authService.refreshProfile();
+        if (!p) return;
+        setSession((prev) => {
+          if (!prev || prev.uid !== uid) return prev;
+          const same =
+            prev.role === p.role && (prev.department ?? null) === p.department && prev.displayName === p.displayName;
+          return same ? prev : { ...prev, ...p };
+        });
+      } catch {
+        // Sin red: se conserva la sesión actual.
+      }
+    };
+    const id = setInterval(tick, 10_000);
+    return () => clearInterval(id);
+  }, [uid]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     setSession(await authService.signIn(email, password));

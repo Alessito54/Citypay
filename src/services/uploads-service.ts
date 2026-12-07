@@ -150,5 +150,5 @@ export async function uploadPhoto(item: string | PhotoAttachment): Promise<strin
     }
   }
 
-  throw new Error('No se pudieron subir las fotos de evidencia. Verifica tu conexión e inténtalo nuevamente.');
+  throw new Error('No se pudieron subir las fotos. Inténtalo de nuevo.');
 }

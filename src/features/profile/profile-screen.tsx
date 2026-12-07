@@ -16,7 +16,7 @@ const PREVIEW_ROLES: { label: string; role: Role }[] = [
   { label: 'Ciudadano', role: 'citizen' },
   { label: 'Personal de área', role: 'municipal_official' },
   { label: 'Supervisor / Contraloría', role: 'municipal_supervisor' },
-  { label: 'Administrador general', role: 'admin' },
+  { label: 'Gestor de accesos', role: 'admin' },
 ];
 
 const DEPT_OPTIONS = ['Sin área específica', ...MUNICIPAL_DEPARTMENTS.map((d) => d.shortName)];

@@ -105,7 +105,8 @@ export const citizenFinanceService = {
     try {
       const apiDebts = await apiClient<any[]>('/debts/me');
       const normalized = Array.isArray(apiDebts) ? apiDebts.map(normalizeApiDebt) : [];
-      if (normalized.length > 0) {
+      // Si el servidor respondió, su lista manda (aunque venga vacía porque ya se pagó todo).
+      if (Array.isArray(apiDebts)) {
         // Combina cualquier adeudo local recién vinculado con los del servidor
         const merged = [
           ...normalized,
@@ -169,10 +170,12 @@ export const citizenFinanceService = {
     }
   },
 
-  async listMyPayments(): Promise<Transaction[]> {
+  /** Con `strict`, lanza si falla la red en vez de devolver una lista vacía (útil al sincronizar). */
+  async listMyPayments(strict = false): Promise<Transaction[]> {
     try {
       return await apiClient<Transaction[]>('/payments/me');
-    } catch {
+    } catch (err) {
+      if (strict) throw err;
       return [];
     }
   },

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import {
@@ -79,6 +79,26 @@ export function CitizenPaymentsScreen() {
       alive = false;
     };
   }, [uid, session?.municipalData]);
+
+  // Sincronización en vivo: adeudos y recibos cambian cuando Tesorería concilia o se registra un cargo.
+  useEffect(() => {
+    if (!uid) return;
+    const id = setInterval(async () => {
+      if (Platform.OS === 'web' && typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (Platform.OS !== 'web' && AppState.currentState !== 'active') return;
+      try {
+        const [d, p] = await Promise.all([
+          citizenFinanceService.listMyDebts(uid),
+          citizenFinanceService.listMyPayments(true),
+        ]);
+        setDebts(d);
+        setPayments(p);
+      } catch {
+        // Sin red: se conserva lo que ya se muestra.
+      }
+    }, 6_000);
+    return () => clearInterval(id);
+  }, [uid]);
 
   const pendingDebts = useMemo(() => debts.filter((d) => d.status !== 'paid'), [debts]);
   const filteredDebts = useMemo(

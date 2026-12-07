@@ -32,11 +32,10 @@ const goPayments = (filtro?: string) => router.navigate(filtro ? { pathname: '/p
 export function HomeScreen() {
   const { session, permissions } = useAuth();
   const { colors } = useTheme();
-  const { transactions, source: txSource, sourceReason: txReason, loading: txLoading, open } = useReconciliation();
+  const { transactions, source: txSource, loading: txLoading, open } = useReconciliation();
   const {
     reports,
     source: repSource,
-    sourceReason: repReason,
     loading: repLoading,
     liveAlert,
     dismissLiveAlert,
@@ -85,7 +84,7 @@ export function HomeScreen() {
     {
       icon: 'chat',
       label: 'Bandeja\nreportes',
-      hint: 'Abre los reportes ciudadanos en tiempo real',
+      hint: 'Abre los reportes ciudadanos',
       badge: reportStats.fresh || undefined,
       action: () => router.navigate('/reports'),
     },
@@ -109,11 +108,7 @@ export function HomeScreen() {
   ];
 
   const isDemo = (permissions.canViewPayments && txSource === 'demo') || repSource === 'demo';
-  const demoNoticeText =
-    (permissions.canViewPayments && txSource === 'demo' ? txReason : undefined) ||
-    (repSource === 'demo' ? repReason : undefined) ||
-    'Conectando con el servidor: se muestran datos de demostración mientras reconecta.';
-  const isPreviewNotice = demoNoticeText.startsWith('Vista previa');
+  const demoNoticeText = 'No pudimos actualizar la información. Inténtalo más tarde.';
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -155,7 +150,7 @@ export function HomeScreen() {
 
         {isDemo ? (
           <View style={{ marginHorizontal: 18, marginTop: 8 }}>
-            <Notice tone={isPreviewNotice ? 'info' : 'warning'} text={demoNoticeText} />
+            <Notice tone="warning" text={demoNoticeText} />
           </View>
         ) : null}
 
@@ -226,7 +221,7 @@ export function HomeScreen() {
         </Section>
 
         <View style={{ marginTop: 10 }}>
-          {repLoading ? <Text style={[s.empty, { marginHorizontal: 18, color: colors.text2 }]}>Sincronizando reportes…</Text> : null}
+          {repLoading ? <Text style={[s.empty, { marginHorizontal: 18, color: colors.text2 }]}>Cargando reportes…</Text> : null}
           {!repLoading && recentReports.length === 0 ? (
             <View style={[s.card, { marginHorizontal: 18, backgroundColor: colors.white, borderColor: colors.border }]}>
               <Text style={[s.empty, { color: colors.text2 }]}>No hay reportes pendientes para esta coordinación en este momento.</Text>

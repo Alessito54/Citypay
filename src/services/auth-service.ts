@@ -74,7 +74,8 @@ const FIREBASE_ERRORS: Record<string, string> = {
 function friendly(err: unknown, fallback: string): Error {
   const code = (err as { code?: string })?.code;
   if (code && FIREBASE_ERRORS[code]) return new Error(FIREBASE_ERRORS[code]);
-  return err instanceof Error && err.message ? err : new Error(fallback);
+  // Errores no reconocidos: mensaje genérico, sin detalles técnicos.
+  return new Error(fallback);
 }
 
 let inflightProfilePromise: Promise<Profile> | null = null;
@@ -126,6 +127,19 @@ function assertEmail(email: string) {
 }
 
 export const authService = {
+  /**
+   * Relee rol, coordinación y nombre del servidor para reflejar cambios hechos por otra persona
+   * (p. ej. el Gestor de accesos) sin cerrar sesión. Devuelve `null` si no hay sesión o si hay una
+   * vista previa de rol local activa; lanza si la red falla, para nunca degradar el rol por un error.
+   */
+  async refreshProfile(): Promise<Pick<Session, 'displayName' | 'role' | 'department'> | null> {
+    const user = getFirebaseAuth().currentUser;
+    if (!user) return null;
+    if (__DEV__ && (await readRolePreviewOverride(user.uid))) return null;
+    const p = await apiClient<Profile>('/users/me');
+    return { displayName: p.displayName || user.displayName || '', role: p.role || 'citizen', department: p.department ?? null };
+  },
+
   subscribe(callback: (session: Session | null) => void): () => void {
     try {
       return onAuthStateChanged(getFirebaseAuth(), async (user) => callback(user ? await toSession(user) : null));

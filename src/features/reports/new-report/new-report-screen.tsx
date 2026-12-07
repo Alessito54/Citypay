@@ -61,7 +61,7 @@ export function NewReportScreen({ onBack, onSent }: { onBack: () => void; onSent
         longitude: loc.coords?.longitude,
       });
       setState('sent');
-      AccessibilityInfo.announceForAccessibility('Reporte enviado. Se notificó en tiempo real a la coordinación correspondiente.');
+      AccessibilityInfo.announceForAccessibility('Reporte enviado al área correspondiente.');
       setTimeout(onSent, 1400);
     } catch (err) {
       setState('idle');
@@ -79,7 +79,7 @@ export function NewReportScreen({ onBack, onSent }: { onBack: () => void; onSent
 
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" scrollEnabled={!mapTouch} contentContainerStyle={s.body}>
         <Text style={s.sub}>
-          Cuéntanos qué ocurre y dónde. Tu reporte y sus fotografías se envían en tiempo real al área encargada de resolverlo.
+          Cuéntanos qué ocurre y dónde. Tu reporte y sus fotografías se envían al área encargada de resolverlo.
         </Text>
 
         <FormGroup label="¿Qué tipo de problema es?" required>
@@ -151,7 +151,7 @@ export function NewReportScreen({ onBack, onSent }: { onBack: () => void; onSent
 
       <View style={[s.footer, { paddingBottom: 12 + insets.bottom }]}>
         <FieldMessage text={errors.send} />
-        <FieldMessage text={state === 'sent' ? 'Reporte enviado en tiempo real. Volviendo a tus reportes…' : null} tone="success" />
+        <FieldMessage text={state === 'sent' ? 'Reporte enviado. Volviendo a tus reportes…' : null} tone="success" />
         <Button
           icon={state === 'sent' ? 'check' : 'send'}
           label={
