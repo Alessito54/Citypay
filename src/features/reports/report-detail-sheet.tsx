@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { LocationMap } from '@/components/map/location-map';
 import { Button, FieldMessage, InfoList, SelectField, SheetHeader, SheetModal, SheetPanel } from '@/components/ui';
-import { C, FONT, RADIUS, TOUCH } from '@/constants/colors';
+import { FONT, RADIUS, TOUCH, type ColorPalette } from '@/constants/colors';
+import { useTheme } from '@/features/theme/theme-context';
 import { useAuth } from '@/features/auth/auth-context';
 import { getDepartment, ORIZABA_DEPARTMENTS, resolveDepartmentForReport } from '@/lib/orizaba';
 import { canUserHandleReport } from '@/lib/roles';
@@ -19,6 +20,8 @@ import { useReports } from './reports-context';
 const REPORT_DEPARTMENTS = ORIZABA_DEPARTMENTS.filter((d) => d.reportCategories.length > 0);
 
 export function ReportDetailSheet({ report, onClose }: { report: Report; onClose: () => void }) {
+  const { colors: C } = useTheme();
+  const s = useMemo(() => makeStyles(C), [C]);
   const { session } = useAuth();
   const { updateReportStatus } = useReports();
   const [full, setFull] = useState<Report>(report);
@@ -229,7 +232,8 @@ export function ReportDetailSheet({ report, onClose }: { report: Report; onClose
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (C: ColorPalette) =>
+  StyleSheet.create({
   thumb: { width: 48, height: 48, borderRadius: RADIUS, backgroundColor: C.blueIcon, alignItems: 'center', justifyContent: 'center' },
   deptTag: { fontFamily: FONT.sansSemi, fontSize: 12, color: C.blue, backgroundColor: C.blueSoft, paddingHorizontal: 8, paddingVertical: 2 },
   body: { padding: 18, gap: 16 },
@@ -249,7 +253,7 @@ const s = StyleSheet.create({
   historyNote: { fontFamily: FONT.sans, fontSize: 12.5, color: C.text2 },
   manageBox: { padding: 14, gap: 10, backgroundColor: C.blueSoft, borderWidth: 1, borderColor: C.border, borderLeftWidth: 4, borderLeftColor: C.blue },
   manageTitle: { fontFamily: FONT.sansBold, fontSize: 14, color: C.navy },
-  noteInput: { minHeight: 68, padding: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: C.inputBorder, borderRadius: RADIUS, fontFamily: FONT.sans, fontSize: 14, color: C.text1, textAlignVertical: 'top' },
+  noteInput: { minHeight: 68, padding: 10, backgroundColor: C.white, borderWidth: 1, borderColor: C.inputBorder, borderRadius: RADIUS, fontFamily: FONT.sans, fontSize: 14, color: C.text1, textAlignVertical: 'top' },
   modalBg: { flex: 1, backgroundColor: 'rgba(11, 23, 54, 0.92)', alignItems: 'center', justifyContent: 'center', padding: 20 },
   modalImg: { width: '100%', height: '78%' },
   modalClose: { marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 18, backgroundColor: C.blue, borderRadius: RADIUS, minHeight: TOUCH },

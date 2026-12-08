@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Wordmark } from '@/components/brand';
 import { Icon } from '@/components/icon';
-import { C, FONT, TOUCH } from '@/constants/colors';
+import { FONT, TOUCH, LIGHT_COLORS as C } from '@/constants/colors';
 
 import { useAuth } from './auth-context';
 import { DEMO_GROUPS, type DemoAccount } from './demo-accounts';

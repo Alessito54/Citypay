@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Illustration, Wordmark } from '@/components/brand';
 import { Icon } from '@/components/icon';
 import { Button, FieldMessage, inputText } from '@/components/ui';
-import { C, FONT, TOUCH } from '@/constants/colors';
+import { FONT, TOUCH, LIGHT_COLORS as C } from '@/constants/colors';
 
 import { AuthField, TextLink } from './auth-field';
 import { AUTH_COPY, validateAuth, type AuthErrors, type AuthMode } from './auth-rules';
@@ -107,7 +107,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                   textContentType="name"
                   returnKeyType="next"
                   onSubmitEditing={() => emailRef.current?.focus()}
-                  style={inputText}
+                  style={[inputText, { color: C.text1 }]}
                 />
               </AuthField>
             ) : null}
@@ -130,7 +130,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                 textContentType="emailAddress"
                 returnKeyType={mode === 'forgot' ? 'send' : 'next'}
                 onSubmitEditing={() => (mode === 'forgot' ? submit() : passRef.current?.focus())}
-                style={inputText}
+                style={[inputText, { color: C.text1 }]}
               />
             </AuthField>
 
@@ -153,7 +153,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                   textContentType={mode === 'register' ? 'newPassword' : 'password'}
                   returnKeyType="go"
                   onSubmitEditing={submit}
-                  style={inputText}
+                  style={[inputText, { color: C.text1 }]}
                 />
                 <Pressable accessibilityRole="button" accessibilityLabel={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} onPress={() => setShow((v) => !v)} style={s.eye}>
                   <Icon name={show ? 'eyeOff' : 'eye'} size={20} color={C.text2} />

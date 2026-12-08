@@ -96,3 +96,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 export function useTheme() {
   return useContext(ThemeContext);
 }
+
+/** Fuerza la paleta clara en una sección (p. ej. inicio de sesión, cuyo diseño es claro). */
+export function LightThemeScope({ children }: { children: ReactNode }) {
+  const parent = useContext(ThemeContext);
+  const value = useMemo(() => ({ ...parent, dark: false, colors: LIGHT_COLORS }), [parent]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}

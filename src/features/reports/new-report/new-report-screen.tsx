@@ -1,9 +1,10 @@
-import { type ComponentRef, useRef, useState } from 'react';
+import { type ComponentRef, useRef, useState, useMemo } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, Button, FieldMessage, SelectField, SheetHeader, inputError } from '@/components/ui';
-import { C, FONT, RADIUS } from '@/constants/colors';
+import { FONT, RADIUS, type ColorPalette } from '@/constants/colors';
+import { useTheme } from '@/features/theme/theme-context';
 import { getDepartment, resolveDepartmentForReport } from '@/lib/orizaba';
 import type { ReportPrioridad } from '@/types';
 
@@ -19,6 +20,8 @@ import { usePhotoAttachments } from './use-photo-attachments';
 type SendState = 'idle' | 'sending' | 'sent';
 
 export function NewReportScreen({ onBack, onSent }: { onBack: () => void; onSent: () => void }) {
+  const { colors: C } = useTheme();
+  const s = useMemo(() => makeStyles(C), [C]);
   const insets = useSafeAreaInsets();
   const { submitReport } = useReports();
   const [cat, setCat] = useState('Vialidad');
@@ -72,7 +75,7 @@ export function NewReportScreen({ onBack, onSent }: { onBack: () => void; onSent
   const descLen = desc.trim().length;
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.white }}>
       <View style={{ paddingTop: insets.top + 4 }}>
         <SheetHeader title="Nuevo reporte ciudadano" back onClose={onBack} closeLabel="Volver" />
       </View>
@@ -130,7 +133,7 @@ export function NewReportScreen({ onBack, onSent }: { onBack: () => void; onSent
               placeholder="Ej.: Bache profundo sobre el carril derecho frente al núm. 214, dificulta el paso vehicular."
               placeholderTextColor={C.text3}
               textAlignVertical="top"
-              style={[s.desc, errors.desc ? inputError : null]}
+              style={[s.desc, errors.desc ? { ...inputError, borderColor: C.danger, backgroundColor: C.dangerSoft } : null]}
             />
             <View style={s.descMeta}>
               <Text style={[s.meta, descLen >= MIN_DESC && { color: C.success }]}>
@@ -174,13 +177,14 @@ export function NewReportScreen({ onBack, onSent }: { onBack: () => void; onSent
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (C: ColorPalette) =>
+  StyleSheet.create({
   body: { padding: 18, gap: 20, paddingBottom: 28 },
   sub: { fontFamily: FONT.sans, fontSize: 14.5, color: C.text2, lineHeight: 20 },
   routingBox: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   routingText: { fontFamily: FONT.sans, fontSize: 12.5, color: C.text2 },
-  desc: { minHeight: 110, padding: 12, borderRadius: RADIUS, borderWidth: 1, borderColor: C.inputBorder, fontFamily: FONT.sans, fontSize: 16, lineHeight: 22, color: C.text1, backgroundColor: '#fff' },
+  desc: { minHeight: 110, padding: 12, borderRadius: RADIUS, borderWidth: 1, borderColor: C.inputBorder, fontFamily: FONT.sans, fontSize: 16, lineHeight: 22, color: C.text1, backgroundColor: C.white },
   descMeta: { flexDirection: 'row', justifyContent: 'space-between' },
   meta: { fontFamily: FONT.sansSemi, fontSize: 12.5, color: C.text2 },
-  footer: { paddingHorizontal: 18, paddingTop: 10, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: C.border, gap: 4 },
+  footer: { paddingHorizontal: 18, paddingTop: 10, backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.border, gap: 4 },
 });

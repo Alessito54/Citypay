@@ -1,12 +1,16 @@
+import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { C, FONT, RADIUS } from '@/constants/colors';
+import { FONT, RADIUS, type ColorPalette } from '@/constants/colors';
+import { useTheme } from '@/features/theme/theme-context';
 import type { ReportPrioridad } from '@/types';
 
 import { PRIORIDADES } from './report-form';
 
 export function PriorityPicker({ value, onChange }: { value: ReportPrioridad; onChange: (p: ReportPrioridad) => void }) {
+  const { colors: C } = useTheme();
+  const s = useMemo(() => makeStyles(C), [C]);
   return (
     <View style={s.row} accessibilityRole="radiogroup">
       {PRIORIDADES.map((p) => {
@@ -31,9 +35,10 @@ export function PriorityPicker({ value, onChange }: { value: ReportPrioridad; on
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (C: ColorPalette) =>
+  StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
-  option: { flex: 1, minHeight: 60, borderRadius: RADIUS, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4, backgroundColor: '#fff', borderWidth: 1, borderColor: C.inputBorder, borderTopWidth: 4 },
+  option: { flex: 1, minHeight: 60, borderRadius: RADIUS, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4, backgroundColor: C.white, borderWidth: 1, borderColor: C.inputBorder, borderTopWidth: 4 },
   on: { backgroundColor: C.blueSoft, borderWidth: 2, borderTopWidth: 4, borderColor: C.blue },
   title: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   text: { fontFamily: FONT.sansBold, fontSize: 14.5, color: C.text1 },

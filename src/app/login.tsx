@@ -1,7 +1,12 @@
+import { LightThemeScope } from '@/features/theme/theme-context';
 import { router } from 'expo-router';
 
 import { LoginScreen } from '@/features/auth/login-screen';
 
 export default function Login() {
-  return <LoginScreen onSuccess={() => router.replace('/loading')} />;
+  return (
+    <LightThemeScope>
+      <LoginScreen onSuccess={() => router.replace('/loading')} />
+    </LightThemeScope>
+  );
 }

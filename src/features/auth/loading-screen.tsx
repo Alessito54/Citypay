@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
 import { Illustration, Wordmark } from '@/components/brand';
-import { C, FONT } from '@/constants/colors';
+import { FONT, LIGHT_COLORS as C } from '@/constants/colors';
 
 /**
  * Splash/loading screen shown right after signing in. Calls onDone after `delay` ms.

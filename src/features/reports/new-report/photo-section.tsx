@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { FieldMessage } from '@/components/ui';
-import { C, FONT, RADIUS, TOUCH } from '@/constants/colors';
+import { FONT, RADIUS, TOUCH, type ColorPalette } from '@/constants/colors';
+import { useTheme } from '@/features/theme/theme-context';
 import type { PhotoAttachment } from '@/types';
 
 import { MAX_PHOTOS } from './report-form';
@@ -20,6 +21,8 @@ export function PhotoSection({
   onAdd: (source: 'camera' | 'library') => void;
   onRemove: (uri: string) => void;
 }) {
+  const { colors: C } = useTheme();
+  const s = useMemo(() => makeStyles(C), [C]);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
 
   return (
@@ -75,6 +78,8 @@ export function PhotoSection({
 }
 
 function AddTile({ label, icon, onPress }: { label: string; icon: IconName; onPress: () => void }) {
+  const { colors: C } = useTheme();
+  const s = useMemo(() => makeStyles(C), [C]);
   return (
     <Pressable
       accessibilityRole="button"
@@ -87,7 +92,8 @@ function AddTile({ label, icon, onPress }: { label: string; icon: IconName; onPr
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (C: ColorPalette) =>
+  StyleSheet.create({
   grid: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   photo: { width: 88, height: 88, borderRadius: RADIUS, overflow: 'hidden', backgroundColor: C.blueIcon, borderWidth: 1, borderColor: C.border },
   remove: { position: 'absolute', top: 0, right: 0, width: TOUCH, height: TOUCH, alignItems: 'flex-end', justifyContent: 'flex-start', padding: 4 },

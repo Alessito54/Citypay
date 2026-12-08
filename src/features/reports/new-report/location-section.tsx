@@ -1,10 +1,11 @@
-import { type ComponentRef, forwardRef } from 'react';
+import { type ComponentRef, forwardRef, useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { LocationMap } from '@/components/map/location-map';
 import { FieldMessage, InputFrame, inputText } from '@/components/ui';
-import { C, FONT, RADIUS, TOUCH } from '@/constants/colors';
+import { FONT, RADIUS, TOUCH, type ColorPalette } from '@/constants/colors';
+import { useTheme } from '@/features/theme/theme-context';
 import { fmtCoords } from '@/services/geocoding';
 
 import type { LocationPicker } from './use-location-picker';
@@ -14,6 +15,8 @@ export const LocationSection = forwardRef<
   ComponentRef<typeof TextInput>,
   { loc: LocationPicker; error?: string; onEdit: () => void; onMapTouch: (active: boolean) => void }
 >(function LocationSection({ loc, error, onEdit, onMapTouch }, ref) {
+  const { colors: C } = useTheme();
+  const s = useMemo(() => makeStyles(C), [C]);
   return (
     <>
       <InputFrame icon="pin" error={!!error}>
@@ -30,7 +33,7 @@ export const LocationSection = forwardRef<
           placeholderTextColor={C.text3}
           returnKeyType="search"
           onSubmitEditing={loc.searchOnMap}
-          style={inputText}
+          style={[inputText, { color: C.text1 }]}
         />
         {loc.addr ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Borrar ubicación" onPress={loc.clear} style={s.clear}>
@@ -96,6 +99,8 @@ function ActionButton({
   quiet?: boolean;
   onPress: () => void;
 }) {
+  const { colors: C } = useTheme();
+  const s = useMemo(() => makeStyles(C), [C]);
   return (
     <Pressable
       accessibilityRole="button"
@@ -110,11 +115,12 @@ function ActionButton({
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (C: ColorPalette) =>
+  StyleSheet.create({
   clear: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', gap: 8 },
   btn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: TOUCH + 2, paddingHorizontal: 8, borderRadius: RADIUS, borderWidth: 1.5, borderColor: C.blue, backgroundColor: C.blueSoft },
-  btnQuiet: { borderColor: C.inputBorder, backgroundColor: '#fff' },
+  btnQuiet: { borderColor: C.inputBorder, backgroundColor: C.white },
   btnText: { fontFamily: FONT.sansBold, fontSize: 14, color: C.blue, flexShrink: 1 },
   status: { fontFamily: FONT.sans, fontSize: 13, color: C.text2, lineHeight: 18 },
 });

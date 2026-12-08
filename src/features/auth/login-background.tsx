@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Polygon, Rect, Stop } from 'react-native-svg';
 
-import { C } from '@/constants/colors';
+import { LIGHT_COLORS as C } from '@/constants/colors';
 
 /** Decorative gradient, corner block and skyline behind the login form. */
 export function LoginBackground() {

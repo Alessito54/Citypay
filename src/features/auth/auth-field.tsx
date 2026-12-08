@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { IconName } from '@/components/icon';
 import { FieldMessage, InputFrame } from '@/components/ui';
-import { C, FONT, TOUCH } from '@/constants/colors';
+import { FONT, TOUCH, LIGHT_COLORS as C } from '@/constants/colors';
 
 /** Visible label + bordered input + inline error. */
 export function AuthField({ label, icon, error, children }: { label: string; icon: IconName; error?: string; children: React.ReactNode }) {
