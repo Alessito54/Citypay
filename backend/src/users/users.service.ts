@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 import { User, UserRole } from './entities/user.entity';
 import { UpdateProfileDto, UpdateUserRoleDto } from './dto/update-user.dto';
 
@@ -132,9 +132,11 @@ export class UsersService {
     // Recursos Humanos solo puede gestionar personal no-administrador y no puede otorgar rol admin
     if (!actorIsAdmin) {
       if (target.role === UserRole.ADMIN || dto.role === UserRole.ADMIN) {
-        throw new ForbiddenException(
-          'Recursos Humanos no tiene permisos para modificar ni otorgar cuentas de Administrador general.',
-        );
+        throw new ForbiddenException('No tienes permiso para realizar esta acción.');
+      }
+      // Las cuentas ciudadanas solo las gestiona el Gestor de accesos.
+      if (target.role === UserRole.CITIZEN) {
+        throw new ForbiddenException('No tienes permiso para realizar esta acción.');
       }
     }
 
@@ -151,8 +153,9 @@ export class UsersService {
     return this.usersRepository.save(target);
   }
 
-  async findAll(limit = 50, offset = 0): Promise<{ items: User[]; total: number }> {
+  async findAll(limit = 50, offset = 0, staffOnly = false): Promise<{ items: User[]; total: number }> {
     const [items, total] = await this.usersRepository.findAndCount({
+      where: staffOnly ? { role: Not(UserRole.CITIZEN) } : {},
       take: limit,
       skip: offset,
       order: { createdAt: 'DESC' },

@@ -62,9 +62,11 @@ export class UsersController {
         'Solo Administración General, Supervisión o Recursos Humanos pueden consultar la plantilla municipal.',
       );
     }
+    // Solo el Gestor de accesos ve cuentas ciudadanas; RR. HH. y Supervisión ven únicamente al personal municipal.
     return this.usersService.findAll(
       limit ? parseInt(limit, 10) : 50,
       offset ? parseInt(offset, 10) : 0,
+      actor.role !== UserRole.ADMIN,
     );
   }
 

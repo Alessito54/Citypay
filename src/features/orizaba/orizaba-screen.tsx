@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
@@ -52,6 +52,12 @@ export function OrizabaScreen() {
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [staffMsg, setStaffMsg] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
+
+  // Solo el Gestor de accesos administra cuentas ciudadanas; RR. HH. ve únicamente al personal municipal.
+  const visibleUsers = useMemo(
+    () => (permissions.canAssignAdmin ? users : users.filter((u) => u.role !== 'citizen')),
+    [users, permissions.canAssignAdmin],
+  );
 
   const loadUsers = useCallback(async () => {
     if (!permissions.canManageStaff) return;
@@ -197,19 +203,21 @@ export function OrizabaScreen() {
 
         {permissions.canManageStaff ? (
           <Section
-            label="Asignación de personal por área (Administración / Recursos Humanos)"
+            label={permissions.canAssignAdmin ? 'Cuentas y accesos (ciudadanos y personal)' : 'Personal municipal por área'}
             link="Recargar"
             onLinkPress={loadUsers}>
             <View style={[s.card, { backgroundColor: colors.white, borderColor: colors.border }]}>
               <Text style={[s.helper, { color: colors.text2 }]}>
-                Asigna a cada colaborador su nivel de acceso y el departamento municipal en el que atiende trámites o reportes.
+                {permissions.canAssignAdmin
+                  ? 'Gestiona todas las cuentas: da de alta como personal a un ciudadano o ajusta el nivel de acceso y el área de cada colaborador.'
+                  : 'Asigna a cada colaborador su nivel de acceso y el área municipal en la que atiende. Las cuentas ciudadanas las gestiona el Gestor de accesos.'}
               </Text>
               <FieldMessage text={staffMsg?.text} tone={staffMsg?.tone} />
               {loadingUsers ? <Text style={[s.helper, { color: colors.text2 }]}>Cargando cuentas registradas…</Text> : null}
-              {!loadingUsers && users.length === 0 ? (
+              {!loadingUsers && visibleUsers.length === 0 ? (
                 <Button variant="secondary" label="Consultar cuentas registradas" onPress={loadUsers} />
               ) : null}
-              {users.map((u, idx) => {
+              {visibleUsers.map((u, idx) => {
                 const currentRoleLabel = ROLE_TO_LABEL[u.role] ?? 'Ciudadano';
                 const currentDept = MUNICIPAL_DEPARTMENTS.find((d) => d.slug === u.department);
                 const isTargetAdmin = u.role === 'admin' && !permissions.canAssignAdmin;
@@ -219,7 +227,7 @@ export function OrizabaScreen() {
                     key={u.id}
                     style={[
                       s.userRow,
-                      idx < users.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.divider },
+                      idx < visibleUsers.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.divider },
                     ]}>
                     <View style={s.userHead}>
                       <View style={{ flex: 1 }}>
