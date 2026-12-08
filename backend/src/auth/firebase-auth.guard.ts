@@ -48,14 +48,16 @@ export class FirebaseAuthGuard implements CanActivate {
 
     const decoded = await this.firebaseService.verifyToken(token);
 
-    const email = decoded.email || `${decoded.uid}@citypay.gob.mx`;
+    // Correo en minúsculas (un mismo correo nunca genera dos perfiles) y nombre recortado a 60.
+    const email = (decoded.email || `${decoded.uid}@citypay.gob.mx`).trim().toLowerCase();
+    const displayName = typeof decoded.name === 'string' ? decoded.name.trim().replace(/\s+/g, ' ').slice(0, 60) : undefined;
 
     // Idempotently sync user with PostgreSQL
     try {
       const user = await this.usersService.syncUser({
         firebaseUid: decoded.uid,
         email,
-        displayName: decoded.name,
+        displayName,
         emailVerified: decoded.email_verified === true,
       });
 

@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { C, FONT } from '@/constants/colors';
+import { FONT } from '@/constants/colors';
+import { useTheme } from '@/features/theme/theme-context';
 
 import { Icon, type IconName } from '../icon';
 
@@ -8,8 +9,9 @@ export type MessageTone = 'error' | 'info' | 'success';
 
 /** Inline validation / status message. Announced by screen readers when it appears. */
 export function FieldMessage({ text, tone = 'error' }: { text?: string | null; tone?: MessageTone }) {
+  const { colors } = useTheme();
   if (!text) return null;
-  const color = tone === 'error' ? C.danger : tone === 'success' ? C.success : C.blue;
+  const color = tone === 'error' ? colors.danger : tone === 'success' ? colors.success : colors.blue;
   const icon: IconName = tone === 'error' ? 'warn' : tone === 'success' ? 'check' : 'bulb';
   return (
     <View style={s.msg} accessibilityLiveRegion="polite" accessibilityRole={tone === 'error' ? 'alert' : 'text'} accessible>

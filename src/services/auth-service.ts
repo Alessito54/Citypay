@@ -9,7 +9,7 @@ import {
 } from 'firebase/auth';
 
 import { getFirebaseAuth } from '@/config/firebase';
-import { isEmail, MIN_PASSWORD } from '@/lib/validation';
+import { isEmail, MIN_PASSWORD, nameError, newPasswordError, normalizeEmail, normalizeName } from '@/lib/validation';
 import type { MunicipalCitizenData, Session } from '@/types';
 
 import { apiClient } from './api-client';
@@ -115,7 +115,7 @@ export const authService = {
     assertEmail(email);
     if (!password) throw new Error('Ingresa tu contraseña.');
     try {
-      const cred = await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
+      const cred = await signInWithEmailAndPassword(getFirebaseAuth(), normalizeEmail(email), password);
       return await toSession(cred.user);
     } catch (err) {
       throw friendly(err, 'No se pudo iniciar sesión.');
@@ -124,23 +124,12 @@ export const authService = {
 
   async signUp(email: string, password: string, displayName?: string): Promise<Session> {
     assertEmail(email);
-    if (password.length < MIN_PASSWORD) throw new Error(FIREBASE_ERRORS['auth/weak-password']);
+    const invalid = nameError(displayName ?? '') ?? newPasswordError(password, { email, name: displayName });
+    if (invalid) throw new Error(invalid);
     try {
-      let cred;
-      try {
-        cred = await createUserWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
-      } catch (createErr: any) {
-        if (createErr?.code === 'auth/email-already-in-use') {
-          try {
-            cred = await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
-          } catch {
-            throw createErr;
-          }
-        } else {
-          throw createErr;
-        }
-      }
-      const name = displayName?.trim() || email.trim().split('@')[0];
+      // Un correo ya registrado se rechaza ("Ya existe una cuenta con este correo"), nunca inicia sesión.
+      const cred = await createUserWithEmailAndPassword(getFirebaseAuth(), normalizeEmail(email), password);
+      const name = normalizeName(displayName ?? '') || normalizeEmail(email).split('@')[0];
       await updateProfile(cred.user, { displayName: name }).catch(() => {});
       await cred.user.getIdToken(true).catch(() => {});
       return await toSession(cred.user);
@@ -152,7 +141,7 @@ export const authService = {
   async sendPasswordReset(email: string): Promise<void> {
     assertEmail(email);
     try {
-      await sendPasswordResetEmail(getFirebaseAuth(), email.trim());
+      await sendPasswordResetEmail(getFirebaseAuth(), normalizeEmail(email));
     } catch (err) {
       if ((err as { code?: string })?.code === 'auth/user-not-found') return;
       throw friendly(err, 'No se pudo enviar el correo de recuperación.');

@@ -6,11 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Illustration, Wordmark } from '@/components/brand';
 import { Icon } from '@/components/icon';
 import { Button, FieldMessage, inputText } from '@/components/ui';
+import { EMAIL_MAX, MAX_PASSWORD, NAME_MAX, normalizeEmail, normalizeName } from '@/lib/validation';
 import { FONT, TOUCH, LIGHT_COLORS as C } from '@/constants/colors';
 
 import { AuthField, TextLink } from './auth-field';
 import { AUTH_COPY, validateAuth, type AuthErrors, type AuthMode } from './auth-rules';
 import { useAuth } from './auth-context';
+import { PasswordChecklist } from './password-checklist';
 import { LoginBackground } from './login-background';
 
 export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
@@ -20,6 +22,9 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [failures, setFailures] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState(0);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<AuthErrors>({});
@@ -27,12 +32,15 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
   const [info, setInfo] = useState<string | null>(null);
   const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
   const passRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
   const copy = AUTH_COPY[mode];
 
   const switchMode = (m: AuthMode) => {
     setError(null);
     setInfo(null);
     setFieldErrors({});
+    setPassword('');
+    setConfirm('');
     setMode(m);
     AccessibilityInfo.announceForAccessibility(AUTH_COPY[m].title);
   };
@@ -42,25 +50,44 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
   const submit = async () => {
     setError(null);
     setInfo(null);
-    const e = validateAuth(mode, name, email, password);
+    if (mode === 'login' && Date.now() < lockedUntil) {
+      const secs = Math.ceil((lockedUntil - Date.now()) / 1000);
+      setError(`Demasiados intentos fallidos. Espera ${secs} segundos e inténtalo de nuevo.`);
+      return;
+    }
+    const e = validateAuth(mode, name, email, password, confirm);
     setFieldErrors(e);
-    const first = e.name ?? e.email ?? e.password;
+    const first = e.name ?? e.email ?? e.password ?? e.confirm;
     if (first) {
       AccessibilityInfo.announceForAccessibility(first);
       if (e.email) emailRef.current?.focus();
       else if (e.password) passRef.current?.focus();
+      else if (e.confirm) confirmRef.current?.focus();
       return;
     }
+    const cleanEmail = normalizeEmail(email);
     setBusy(true);
     try {
       if (mode === 'login') {
-        await signIn(email.trim(), password);
+        try {
+          await signIn(cleanEmail, password);
+        } catch (err) {
+          // Tras 5 intentos fallidos seguidos, pausa de 30 s (además del bloqueo propio de Firebase).
+          const n = failures + 1;
+          setFailures(n);
+          if (n >= 5) {
+            setFailures(0);
+            setLockedUntil(Date.now() + 30_000);
+          }
+          throw err;
+        }
+        setFailures(0);
         onSuccess();
       } else if (mode === 'register') {
-        await signUp(email.trim(), password, name.trim());
+        await signUp(cleanEmail, password, normalizeName(name));
         onSuccess();
       } else {
-        await sendPasswordReset(email.trim());
+        await sendPasswordReset(cleanEmail);
         setInfo('Si existe una cuenta con ese correo, te enviamos instrucciones. Revisa también la carpeta de spam.');
       }
     } catch (err) {
@@ -101,6 +128,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                   }}
                   accessibilityLabel="Nombre completo"
                   placeholder="Ej. María López"
+                  maxLength={NAME_MAX}
                   placeholderTextColor={C.text3}
                   autoCapitalize="words"
                   autoComplete="name"
@@ -117,9 +145,10 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                 ref={emailRef}
                 value={email}
                 onChangeText={(t) => {
-                  setEmail(t);
+                  setEmail(t.replace(/\s/g, ''));
                   clearField('email');
                 }}
+                maxLength={EMAIL_MAX}
                 accessibilityLabel="Correo electrónico"
                 placeholder="nombre@correo.com"
                 placeholderTextColor={C.text3}
@@ -144,21 +173,49 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                     clearField('password');
                   }}
                   accessibilityLabel="Contraseña"
-                  accessibilityHint={mode === 'register' ? 'Mínimo 6 caracteres' : undefined}
-                  placeholder={mode === 'register' ? 'Mínimo 6 caracteres' : 'Tu contraseña'}
+                  accessibilityHint={mode === 'register' ? 'Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo' : undefined}
+                  placeholder={mode === 'register' ? 'Crea una contraseña segura' : 'Tu contraseña'}
+                  maxLength={MAX_PASSWORD}
                   placeholderTextColor={C.text3}
                   secureTextEntry={!show}
                   autoCapitalize="none"
                   autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                   textContentType={mode === 'register' ? 'newPassword' : 'password'}
-                  returnKeyType="go"
-                  onSubmitEditing={submit}
+                  returnKeyType={mode === 'register' ? 'next' : 'go'}
+                  onSubmitEditing={() => (mode === 'register' ? confirmRef.current?.focus() : submit())}
                   style={[inputText, { color: C.text1 }]}
                 />
                 <Pressable accessibilityRole="button" accessibilityLabel={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} onPress={() => setShow((v) => !v)} style={s.eye}>
                   <Icon name={show ? 'eyeOff' : 'eye'} size={20} color={C.text2} />
                 </Pressable>
               </AuthField>
+            ) : null}
+
+            {mode === 'register' ? (
+              <>
+                <PasswordChecklist password={password} email={email} name={name} />
+                <AuthField label="Confirmar contraseña" icon="lock" error={fieldErrors.confirm}>
+                  <TextInput
+                    ref={confirmRef}
+                    value={confirm}
+                    onChangeText={(t) => {
+                      setConfirm(t);
+                      clearField('confirm');
+                    }}
+                    accessibilityLabel="Confirmar contraseña"
+                    placeholder="Escríbela otra vez"
+                    placeholderTextColor={C.text3}
+                    secureTextEntry={!show}
+                    autoCapitalize="none"
+                    autoComplete="new-password"
+                    textContentType="newPassword"
+                    maxLength={MAX_PASSWORD}
+                    returnKeyType="go"
+                    onSubmitEditing={submit}
+                    style={[inputText, { color: C.text1 }]}
+                  />
+                </AuthField>
+              </>
             ) : null}
 
             {mode === 'login' ? <TextLink label="¿Olvidaste tu contraseña?" onPress={() => switchMode('forgot')} align="flex-end" /> : null}
