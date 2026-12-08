@@ -7,7 +7,7 @@ export const MIN_DESC = 10;
 export const MAX_PHOTOS = 4;
 
 export const PROBLEMAS: Record<string, string[]> = {
-  Vialidad: ['Bache en la calle', 'Banqueta o guarnición dañada', 'Hundimiento en pavimento'],
+  'Calles y banquetas': ['Bache en la calle', 'Banqueta o guarnición dañada', 'Hundimiento en pavimento'],
   'Tránsito y vialidad': ['Semáforo descompuesto', 'Señalización dañada', 'Obstrucción vial / vehículo abandonado'],
   'Alumbrado público': ['Lámpara apagada', 'Poste dañado', 'Cableado expuesto'],
   Agua: ['Fuga de agua', 'Sin suministro', 'Drenaje tapado', 'Alcantarilla sin tapa'],

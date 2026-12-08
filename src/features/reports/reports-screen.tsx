@@ -18,7 +18,7 @@ import { useReports } from './reports-context';
 
 const CATEGORIAS = [
   'Todos',
-  'Vialidad',
+  'Calles y banquetas',
   'Tránsito y vialidad',
   'Alumbrado público',
   'Agua',

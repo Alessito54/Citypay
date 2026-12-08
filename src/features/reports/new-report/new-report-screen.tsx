@@ -24,7 +24,7 @@ export function NewReportScreen({ onBack, onSent }: { onBack: () => void; onSent
   const s = useMemo(() => makeStyles(C), [C]);
   const insets = useSafeAreaInsets();
   const { submitReport } = useReports();
-  const [cat, setCat] = useState('Vialidad');
+  const [cat, setCat] = useState('Calles y banquetas');
   const [prob, setProb] = useState(PROBLEMAS.Vialidad[0]);
   const [pri, setPri] = useState<ReportPrioridad>('Media');
   const [desc, setDesc] = useState('');

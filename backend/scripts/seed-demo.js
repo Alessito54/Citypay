@@ -64,7 +64,7 @@ const CALLES = [
 
 // [título, categoría, icono, prioridad, descripción]
 const PROBLEMAS = [
-  ['Bache profundo', 'Vialidad', '🚧', 'Alta', 'Bache de unos 40 cm frente a la tienda; ya se ponchó una llanta de un taxi.'],
+  ['Bache profundo', 'Calles y banquetas', '🚧', 'Alta', 'Bache de unos 40 cm frente a la tienda; ya se ponchó una llanta de un taxi.'],
   ['Banqueta levantada', 'Obras públicas y bacheo', '🚧', 'Media', 'Raíces de un árbol levantaron la banqueta; adultos mayores se tropiezan.'],
   ['Hundimiento en el pavimento', 'Obras públicas y bacheo', '🚧', 'Alta', 'Se está hundiendo el asfalto junto a la alcantarilla después de las lluvias.'],
   ['Semáforo descompuesto', 'Tránsito y vialidad', '🚦', 'Alta', 'El semáforo se queda en rojo en ambos sentidos, se hace mucho tráfico en la mañana.'],
@@ -87,7 +87,7 @@ const PROBLEMAS = [
 const DEPT_BY_CATEGORY = (category, title) => {
   const t = title.toLowerCase();
   if (category === 'Tránsito y vialidad') return 'transito';
-  if (category === 'Vialidad' || category === 'Obras públicas y bacheo') {
+  if (category === 'Calles y banquetas' || category === 'Vialidad' || category === 'Obras públicas y bacheo') {
     return /semáforo|señal|vial|vehículo/.test(t) ? 'transito' : 'obras_publicas';
   }
   return {

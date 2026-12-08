@@ -12,6 +12,7 @@ import { canManageReport } from '../auth/roles';
 
 const ICONS: Record<string, string> = {
   'Alumbrado público': '💡',
+  'Calles y banquetas': '🚧',
   Vialidad: '🚧',
   'Obras públicas y bacheo': '🚧',
   'Tránsito y vialidad': '🚦',

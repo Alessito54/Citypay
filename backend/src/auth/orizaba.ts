@@ -75,7 +75,7 @@ export const MUNICIPAL_DEPARTMENTS: BackendDepartmentDef[] = [
     extension: '3279',
     services: [],
     canReconcile: false,
-    reportCategories: ['Vialidad', 'Obras públicas y bacheo'],
+    reportCategories: ['Calles y banquetas', 'Vialidad', 'Obras públicas y bacheo'],
   },
   {
     slug: 'alumbrado',
@@ -136,7 +136,7 @@ export function getDepartmentDef(slug?: string | null): BackendDepartmentDef | n
 export function resolveDepartmentForReport(category: string, problemTitle?: string): DepartmentSlug {
   const title = (problemTitle ?? '').toLowerCase();
   if (category === 'Tránsito y vialidad') return 'transito';
-  if (category === 'Vialidad' || category === 'Obras públicas y bacheo') {
+  if (category === 'Calles y banquetas' || category === 'Vialidad' || category === 'Obras públicas y bacheo') {
     if (title.includes('semáforo') || title.includes('señal') || title.includes('vial') || title.includes('vehículo')) {
       return 'transito';
     }

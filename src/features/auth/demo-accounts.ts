@@ -42,7 +42,7 @@ export const DEMO_GROUPS: readonly DemoGroup[] = [
     description: 'Personal de área: atienden solo los reportes de su coordinación.',
     icon: 'tool',
     accounts: [
-      { label: 'Obras Públicas', sub: 'Baches y vialidad', email: 'funcionario@citypay.gob.mx', password: 'CityPay-funcionario-8ad1' },
+      { label: 'Obras Públicas', sub: 'Calles y banquetas', email: 'funcionario@citypay.gob.mx', password: 'CityPay-funcionario-8ad1' },
       { label: 'Catastro', sub: 'Predios y reportes de catastro', email: 'catastro@citypay.gob.mx', password: 'CityPay-catastro-be83' },
       { label: 'Tránsito y Vialidad', sub: 'Multas y semáforos', email: 'transito@citypay.gob.mx', password: 'CityPay-transito-2576' },
       { label: 'Agua Potable', sub: 'Fugas, drenaje y pagos de agua', email: 'agua@citypay.gob.mx', password: 'CityPay-agua-208e' },

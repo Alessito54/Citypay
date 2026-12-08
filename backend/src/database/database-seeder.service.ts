@@ -39,6 +39,10 @@ export class DatabaseSeederService implements OnApplicationBootstrap {
     await this.dataSource.query(
       `ALTER TABLE "citizen_reports" ADD COLUMN IF NOT EXISTS "department" VARCHAR(64);`,
     );
+    // La categoría "Vialidad" se renombró a "Calles y banquetas" (se confundía con Tránsito y vialidad)
+    await this.dataSource.query(
+      `UPDATE "citizen_reports" SET "category" = 'Calles y banquetas' WHERE "category" = 'Vialidad';`,
+    );
 
     const serviceRepo = this.dataSource.getRepository(MunicipalService);
     const count = await serviceRepo.count();
@@ -166,7 +170,7 @@ export class DatabaseSeederService implements OnApplicationBootstrap {
             address: 'Sur 10 esquina Poniente 7, Orizaba',
             date: '23 nov 2026',
             status: ReportStatus.EN_PROCESO,
-            category: 'Vialidad',
+            category: 'Calles y banquetas',
             department: 'obras_publicas',
             priority: ReportPriority.ALTA,
             icon: '🚧',
